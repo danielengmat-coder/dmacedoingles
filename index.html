@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flash Sintering | Electric Field-Assisted Sintering</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for Simulators -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    
+    <!-- MathJax Configuration for Elegant LaTeX Formulas -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            startup: {
+                typeset: true
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        flash: {
+                            light: '#4fd1c5',
+                            DEFAULT: '#38b2ac',
+                            dark: '#319795',
+                            glow: '#e6fffa'
+                        },
+                        dark: '#1a202c'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .glow-effect { box-shadow: 0 0 20px rgba(56, 178, 172, 0.5); }
+        .flash-animation { animation: flashPulse 2s infinite; }
+        @keyframes flashPulse {
+            0% { box-shadow: 0 0 0 0 rgba(79, 209, 197, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(79, 209, 197, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(79, 209, 197, 0); }
+        }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f3f4f6; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
+        .custom-scrollbar-dark::-webkit-scrollbar-track { background: #374151; }
+        .custom-scrollbar-dark::-webkit-scrollbar-thumb { background: #4b5563; }
+        
+        /* Custom Tooltip */
+        .tooltip .tooltip-text { visibility: hidden; opacity: 0; transition: opacity 0.3s; }
+        .tooltip:hover .tooltip-text { visibility: visible; opacity: 1; }
+        
+        /* Quiz Tooltip (technical terms) */
+        .quiz-term { 
+            text-decoration: underline; 
+            text-decoration-style: dotted; 
+            text-decoration-color: #38b2ac; 
+            cursor: help; 
+            position: relative;
+            color: #319795;
+            font-weight: 600;
+        }
+        .quiz-term:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: max-content;
+            max-width: 250px;
+            background: #1f2937;
+            color: #fff;
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 400;
+            white-space: normal;
+            z-index: 50;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            margin-bottom: 5px;
+            text-align: center;
+        }
+
+        /* Homogeneity Maps (Schematic CFS) */
+        .map-hotspot { background: radial-gradient(circle, #ef4444 10%, #f59e0b 40%, #1f2937 90%); }
+        .map-uniform { background: radial-gradient(circle, #f97316 0%, #ea580c 70%, #9a3412 100%); }
+        .map-cold { background: #374151; }
+        
+        /* Flash Joining Animation */
+        @keyframes electronFlow {
+            0% { transform: translateX(-150%); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateX(150%); opacity: 0; }
+        }
+        .particle { animation: electronFlow 1.5s linear infinite; }
+        .particle:nth-child(2) { animation-delay: 0.5s; }
+        .particle:nth-child(3) { animation-delay: 1.0s; }
+        .interface-glow { box-shadow: 0 0 25px 5px rgba(239, 68, 68, 0.6); }
+        
+        /* FEA Concept Animation */
+        .fea-svg-pulse { animation: feaPulse 2s ease-in-out infinite alternate; }
+        @keyframes feaPulse {
+            0% { filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.4)); }
+            100% { filter: drop-shadow(0 0 25px rgba(245, 158, 11, 0.8)); }
+        }
+
+        /* Entrance Transitions (PhD Elegance) */
+        .reveal-up {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94), transform 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        .reveal-up.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .delay-100 { transition-delay: 100ms; }
+        .delay-200 { transition-delay: 200ms; }
+        .delay-300 { transition-delay: 300ms; }
+        .delay-400 { transition-delay: 400ms; }
+
+        /* Hide elements for export (print) */
+        @media print {
+            body * { visibility: hidden; }
+            #quizResults, #quizResults * { visibility: visible; }
+            #quizResults { position: absolute; left: 0; top: 0; width: 100%; background: white; color: black; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans antialiased">
+
+    <!-- Navigation -->
+    <nav class="fixed w-full bg-white/90 backdrop-blur-md shadow-sm z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex-shrink-0 flex items-center cursor-pointer" onclick="window.scrollTo(0,0)">
+                    <i class="fa-solid fa-bolt text-flash text-2xl mr-2"></i>
+                    <span class="font-bold text-xl tracking-tight text-gray-900">Flash<span class="text-flash">Sintering</span></span>
+                </div>
+                <div class="hidden lg:flex space-x-4 xl:space-x-6 text-sm">
+                    <a href="#sobre" class="text-gray-600 hover:text-flash transition">What is it?</a>
+                    <a href="#teoria-avancada" class="text-gray-600 hover:text-flash transition">Advanced Theory</a>
+                    <a href="#simulador" class="text-gray-600 hover:text-flash transition">Simulators</a>
+                    <a href="#geometria-escala" class="text-gray-600 hover:text-flash transition">Geometry & Scale</a>
+                    <a href="#alem-densificacao" class="text-gray-600 hover:text-flash transition">Applications</a>
+                    <a href="#simulado-interativo" class="text-flash hover:text-flash-dark font-bold bg-flash-glow px-3 py-1 rounded-full transition">Quiz (50 Q)</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header / Hero -->
+    <header class="relative bg-dark text-white pt-24 pb-32 overflow-hidden">
+        <div class="absolute inset-0 z-0 opacity-20">
+            <img src="https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1920&q=80" alt="[Technological and Electrical Background Image]" class="w-full h-full object-cover">
+        </div>
+        <div class="absolute inset-0 bg-gradient-to-r from-gray-900 via-gray-900/90 to-transparent z-10"></div>
+        
+        <div class="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16">
+            <div class="max-w-3xl reveal-up">
+                <h1 class="text-4xl md:text-6xl font-extrabold tracking-tight mb-4">
+                    The Revolution in <span class="text-transparent bg-clip-text bg-gradient-to-r from-flash-light to-blue-400">Ceramic Densification</span>
+                </h1>
+                <p class="text-lg md:text-xl text-gray-300 mb-8 leading-relaxed">
+                    Flash Sintering (Electric Field-Assisted Sintering) allows processing ceramic materials in <strong>seconds</strong> at drastically lower temperatures. The end of hours-long thermal cycles.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-4">
+                    <a href="#sobre" class="bg-flash hover:bg-flash-dark text-white font-semibold py-3 px-8 rounded-full transition shadow-lg text-center">
+                        Discover How
+                    </a>
+                    <a href="#simulado-interativo" class="bg-gray-800 hover:bg-gray-700 border border-gray-600 text-white font-semibold py-3 px-8 rounded-full transition text-center flex items-center justify-center">
+                        <i class="fa-solid fa-graduation-cap mr-2"></i> Test your knowledge
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- What is it -->
+    <section id="sobre" class="py-20 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-4xl mx-auto reveal-up">
+                <h2 class="text-3xl font-bold text-gray-900 mb-6">What is Flash Sintering?</h2>
+                <p class="text-gray-600 mb-4 leading-relaxed">
+                    Discovered in 2010 (Cologna, Rashkova, and Raj), <strong>Flash Sintering</strong> occurs when an electric field or DC/AC current is applied directly to a ceramic powder (green compact) inside a furnace.
+                </p>
+                <p class="text-gray-600 mb-4 leading-relaxed">
+                    Upon reaching critical temperature and electric field thresholds, the material's electrical conductivity undergoes an abrupt, non-linear increase. The result? An <strong>almost instantaneous densification</strong> (< 5 seconds), frequently accompanied by intense light emission (electroluminescence).
+                </p>
+                <ul class="space-y-3 mt-6">
+                    <li class="flex items-start">
+                        <i class="fa-solid fa-check-circle text-flash mt-1 mr-3"></i>
+                        <span class="text-gray-700"><strong>Energy Savings:</strong> Furnace temperatures hundreds of degrees lower.</span>
+                    </li>
+                    <li class="flex items-start">
+                        <i class="fa-solid fa-check-circle text-flash mt-1 mr-3"></i>
+                        <span class="text-gray-700"><strong>Speed:</strong> The process drops from hours to mere seconds.</span>
+                    </li>
+                    <li class="flex items-start">
+                        <i class="fa-solid fa-check-circle text-flash mt-1 mr-3"></i>
+                        <span class="text-gray-700"><strong>Controlled Microstructure:</strong> Inhibits excessive grain growth, maintaining nanometric or submicrometric dimensions.</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- Mechanisms -->
+    <section id="mecanismos" class="py-20 bg-gray-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <h2 class="text-3xl font-bold text-gray-900 mb-4 reveal-up">The Science Behind the Phenomenon</h2>
+            <p class="text-gray-600 max-w-2xl mx-auto mb-16 reveal-up delay-100">Although the exact physics is still the subject of intense research, the fundamental mechanisms accepted by the scientific community encompass:</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="bg-white p-8 rounded-2xl shadow-sm hover:shadow-md transition reveal-up delay-100">
+                    <div class="w-16 h-16 bg-flash-glow text-flash rounded-full flex items-center justify-center mx-auto mb-6 text-2xl">
+                        <i class="fa-solid fa-fire-flame-curved"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3 text-gray-900">Joule Heating</h3>
+                    <p class="text-gray-600 text-sm leading-relaxed">
+                        The flow of electric current through the ceramic (thermal avalanche) generates intense internal heat due to Joule heating, raising the sample's temperature far above the ambient furnace environment.
+                    </p>
+                </div>
+                <div class="bg-white p-8 rounded-2xl shadow-sm hover:shadow-md transition reveal-up delay-200">
+                    <div class="w-16 h-16 bg-flash-glow text-flash rounded-full flex items-center justify-center mx-auto mb-6 text-2xl">
+                        <i class="fa-solid fa-atom"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3 text-gray-900">Defect Generation</h3>
+                    <p class="text-gray-600 text-sm leading-relaxed">
+                        The strong electric field induces the formation of point defects (oxygen vacancies, Frenkel pairs), drastically enhancing ionic mobility and atomic diffusion.
+                    </p>
+                </div>
+                <div class="bg-white p-8 rounded-2xl shadow-sm hover:shadow-md transition reveal-up delay-300">
+                    <div class="w-16 h-16 bg-flash-glow text-flash rounded-full flex items-center justify-center mx-auto mb-6 text-2xl">
+                        <i class="fa-solid fa-layer-group"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3 text-gray-900">Local Melting (Liquid Films)</h3>
+                    <p class="text-gray-600 text-sm leading-relaxed">
+                        Evidence points to softening or the formation of thin liquid films at grain boundaries, acting as a lubricant and allowing rapid particle rearrangement.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ADVANCED THEORY -->
+    <section id="teoria-avancada" class="py-20 bg-white border-t border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16 reveal-up">
+                <span class="text-flash font-bold tracking-wider uppercase text-sm">State of the Art and Epistemology</span>
+                <h2 class="text-3xl font-extrabold text-gray-900 mt-2 mb-4">Mechanisms in Debate: Beyond Joule Heating</h2>
+                <p class="text-gray-600 max-w-3xl mx-auto leading-relaxed">
+                    Resistive heating (Joule) is indisputably the macroscopic axis of Flash Sintering. However, densification in a fraction of seconds and the anomalous microstructural response compel the scientific community to investigate fundamental mechanisms, at the nanoscale, under extreme non-equilibrium thermodynamic conditions.
+                </p>
+            </div>
+
+            <!-- Interactive Mechanism Viewer -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-16">
+                <!-- Layer Menu (Left) -->
+                <div class="lg:col-span-4 flex flex-col space-y-3 reveal-up delay-100">
+                    <h3 class="text-sm font-bold text-gray-400 uppercase tracking-widest mb-2">Phenomenological Layers</h3>
+                    
+                    <button class="mech-layer-btn active bg-gray-900 text-white p-4 rounded-xl text-left transition relative overflow-hidden group" data-layer="joule">
+                        <span class="block font-bold mb-1">1. Joule Effect & Runaway</span>
+                        <span class="text-xs text-gray-300">Ultrafast volumetric heating governed by power ($P=J \cdot E$).</span>
+                        <span class="absolute top-2 right-2 px-2 py-0.5 text-[9px] uppercase font-bold rounded bg-green-100 text-green-800 border border-green-200">Strong Evidence</span>
+                    </button>
+                    
+                    <button class="mech-layer-btn bg-white border border-gray-200 hover:border-flash text-gray-700 p-4 rounded-xl text-left transition relative group" data-layer="defects">
+                        <span class="block font-bold mb-1 group-hover:text-flash transition">2. Defect Avalanche</span>
+                        <span class="text-xs text-gray-500">Field-mediated generation of Frenkel pairs, reducing apparent activation energy.</span>
+                        <span class="absolute top-2 right-2 px-2 py-0.5 text-[9px] uppercase font-bold rounded bg-yellow-100 text-yellow-800 border border-yellow-200">Moderate Evidence</span>
+                    </button>
+                    
+                    <button class="mech-layer-btn bg-white border border-gray-200 hover:border-flash text-gray-700 p-4 rounded-xl text-left transition relative group" data-layer="liquid">
+                        <span class="block font-bold mb-1 group-hover:text-flash transition">3. Transient Liquid Phase</span>
+                        <span class="text-xs text-gray-500">Localized melting at grain boundaries due to high local contact resistivity.</span>
+                        <span class="absolute top-2 right-2 px-2 py-0.5 text-[9px] uppercase font-bold rounded bg-yellow-100 text-yellow-800 border border-yellow-200">Moderate Evidence</span>
+                    </button>
+
+                    <button class="mech-layer-btn bg-white border border-gray-200 hover:border-flash text-gray-700 p-4 rounded-xl text-left transition relative group" data-layer="soret">
+                        <span class="block font-bold mb-1 group-hover:text-flash transition">4. Thermodiffusion (Soret Effect)</span>
+                        <span class="text-xs text-gray-500">Mass flux forced by the violent microstructural thermal gradient ($\nabla T$).</span>
+                        <span class="absolute top-2 right-2 px-2 py-0.5 text-[9px] uppercase font-bold rounded bg-red-100 text-red-800 border border-red-200">Hypothesis in Debate</span>
+                    </button>
+                </div>
+
+                <!-- SVG Diagram (Right) -->
+                <div class="lg:col-span-8 bg-gray-50 rounded-2xl border border-gray-200 overflow-hidden relative min-h-[400px] flex items-center justify-center p-6 shadow-inner reveal-up delay-200">
+                    <span class="absolute top-4 left-4 text-xs font-bold text-gray-400 uppercase tracking-widest z-20">Grain Boundary Scale Model</span>
+                    
+                    <svg viewBox="0 0 600 400" class="w-full h-full max-w-lg mx-auto transition-all duration-500" id="mechSvg">
+                        <!-- Background/Base Grains -->
+                        <g id="base-grains">
+                            <path d="M 50,50 L 250,80 L 280,350 L 100,380 Z" fill="#e5e7eb" stroke="#9ca3af" stroke-width="4" />
+                            <path d="M 550,60 L 310,90 L 320,330 L 500,370 Z" fill="#e5e7eb" stroke="#9ca3af" stroke-width="4" />
+                            <!-- Grain Boundary Gap -->
+                            <path d="M 270,75 L 305,345" stroke="#4b5563" stroke-width="6" stroke-linecap="round" />
+                        </g>
+
+                        <!-- Layer 1: Joule Heating (Default Visible) -->
+                        <g id="layer-joule" class="svg-layer transition-opacity duration-500 opacity-100">
+                            <defs>
+                                <radialGradient id="jouleGrad1" cx="80%" cy="50%" r="50%">
+                                    <stop offset="0%" stop-color="#fca5a5" stop-opacity="0.8"/>
+                                    <stop offset="100%" stop-color="#e5e7eb" stop-opacity="0"/>
+                                </radialGradient>
+                                <radialGradient id="jouleGrad2" cx="20%" cy="50%" r="50%">
+                                    <stop offset="0%" stop-color="#fca5a5" stop-opacity="0.8"/>
+                                    <stop offset="100%" stop-color="#e5e7eb" stop-opacity="0"/>
+                                </radialGradient>
+                            </defs>
+                            <path d="M 50,50 L 250,80 L 280,350 L 100,380 Z" fill="url(#jouleGrad1)" />
+                            <path d="M 550,60 L 310,90 L 320,330 L 500,370 Z" fill="url(#jouleGrad2)" />
+                            <!-- Intense GB Heating -->
+                            <path d="M 270,75 L 305,345" stroke="#ef4444" stroke-width="12" stroke-linecap="round" filter="drop-shadow(0px 0px 8px #ef4444)" />
+                            <text x="290" y="40" fill="#ef4444" font-size="14" font-weight="bold" font-family="sans-serif" text-anchor="middle">Joule Heating (P = J · E)</text>
+                        </g>
+
+                        <!-- Layer 2: Defects (Hidden) -->
+                        <g id="layer-defects" class="svg-layer transition-opacity duration-500 opacity-0 pointer-events-none">
+                            <circle cx="150" cy="200" r="8" fill="#10b981" /> <text x="146" y="204" font-size="10" fill="#fff" font-weight="bold">V</text>
+                            <circle cx="200" cy="120" r="8" fill="#10b981" /> <text x="196" y="124" font-size="10" fill="#fff" font-weight="bold">V</text>
+                            <circle cx="230" cy="280" r="8" fill="#10b981" /> <text x="226" y="284" font-size="10" fill="#fff" font-weight="bold">V</text>
+                            <circle cx="450" cy="150" r="8" fill="#10b981" /> <text x="446" y="154" font-size="10" fill="#fff" font-weight="bold">V</text>
+                            <circle cx="380" cy="250" r="8" fill="#10b981" /> <text x="376" y="254" font-size="10" fill="#fff" font-weight="bold">V</text>
+                            <!-- Electrons/Holes -->
+                            <circle cx="250" cy="180" r="4" fill="#3b82f6" /> <circle cx="330" cy="220" r="4" fill="#3b82f6" />
+                            <text x="290" y="40" fill="#10b981" font-size="14" font-weight="bold" font-family="sans-serif" text-anchor="middle">Vacancy and Carrier Proliferation</text>
+                        </g>
+
+                        <!-- Layer 3: Liquid Film (Hidden) -->
+                        <g id="layer-liquid" class="svg-layer transition-opacity duration-500 opacity-0 pointer-events-none">
+                            <path d="M 260,75 Q 290,210 315,345 Q 300,210 270,75" fill="#3b82f6" opacity="0.6" filter="drop-shadow(0px 0px 6px #3b82f6)">
+                                <animate attributeName="d" values="M 260,75 Q 290,210 315,345 Q 300,210 270,75; M 255,75 Q 275,210 320,345 Q 310,210 270,75; M 260,75 Q 290,210 315,345 Q 300,210 270,75" dur="2s" repeatCount="indefinite"/>
+                            </path>
+                            <text x="290" y="40" fill="#2563eb" font-size="14" font-weight="bold" font-family="sans-serif" text-anchor="middle">Intergranular Liquid Film Formation</text>
+                        </g>
+
+                        <!-- Layer 4: Soret / Thermodiffusion (Hidden) -->
+                        <g id="layer-soret" class="svg-layer transition-opacity duration-500 opacity-0 pointer-events-none">
+                            <path d="M 270,75 L 305,345" stroke="#ef4444" stroke-width="20" stroke-linecap="round" opacity="0.4" filter="blur(5px)" />
+                            <g stroke="#6366f1" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M 280,150 L 220,130" /><polygon points="230,122 220,130 225,140" fill="#6366f1" />
+                                <path d="M 290,250 L 230,270" /><polygon points="240,262 230,270 235,280" fill="#6366f1" />
+                                <path d="M 295,180 L 360,170" /><polygon points="350,162 360,170 355,180" fill="#6366f1" />
+                                <path d="M 305,280 L 370,300" /><polygon points="360,292 370,300 365,310" fill="#6366f1" />
+                            </g>
+                            <text x="290" y="40" fill="#6366f1" font-size="14" font-weight="bold" font-family="sans-serif" text-anchor="middle">Thermodiffusion (∇T → Mass Flux)</text>
+                        </g>
+                    </svg>
+
+                    <!-- Text Dynamic Description -->
+                    <div class="absolute bottom-0 left-0 w-full bg-white/90 backdrop-blur border-t border-gray-200 p-4 min-h-[90px] flex items-center">
+                        <p id="mechDesc" class="text-sm text-gray-700 leading-relaxed font-medium">
+                            Electric current passes preferentially through grain boundaries or the matrix, generating massive volumetric heat. The rapid increase in temperature ($T$) induces pore collapse through highly accelerated classic thermal mechanisms.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Conceptual Causal Map -->
+            <div class="mb-16 reveal-up">
+                <h3 class="text-xl font-bold text-gray-900 mb-6 text-center border-b border-gray-200 pb-4">Conceptual Map: Phenomenological Multiplicity</h3>
+                <div class="relative bg-gray-50 rounded-2xl border border-gray-200 p-8 overflow-hidden">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 relative z-10">
+                        <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-flash flex flex-col justify-center">
+                            <h4 class="font-bold text-gray-800 text-sm mb-2">External Stimulus</h4>
+                            <ul class="text-xs text-gray-600 space-y-1">
+                                <li>• Electric Field ($E$)</li>
+                                <li>• Injected Current ($J$)</li>
+                                <li>• Furnace Temp. ($T_0$)</li>
+                            </ul>
+                        </div>
+                        <div class="space-y-4">
+                            <div class="bg-red-50 p-4 rounded-xl border border-red-200 shadow-sm relative">
+                                <h4 class="font-bold text-red-800 text-sm mb-1">Dominant Thermal Path</h4>
+                                <p class="text-xs text-red-600">Joule Heating $\rightarrow$ Intense local overheating $\rightarrow$ Exponential viscosity reduction.</p>
+                            </div>
+                            <div class="bg-blue-50 p-4 rounded-xl border border-blue-200 shadow-sm relative">
+                                <h4 class="font-bold text-blue-800 text-sm mb-1">Field Paths (Athermal/Debate)</h4>
+                                <p class="text-xs text-blue-600">Ion electromigration, non-thermal defect nucleation, redox reactions at interfaces.</p>
+                            </div>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl shadow-sm border-r-4 border-gray-800 flex flex-col justify-center">
+                            <h4 class="font-bold text-gray-800 text-sm mb-2">Macro and Micro Response</h4>
+                            <ul class="text-xs text-gray-600 space-y-1">
+                                <li>• Densification < 5s</li>
+                                <li>• Grain growth limitation</li>
+                                <li>• (Risk) Heterogeneity and Hotspots</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Epistemology of Reading -->
+            <div class="bg-gray-900 text-white rounded-3xl p-8 shadow-xl relative overflow-hidden reveal-up">
+                <div class="absolute right-0 top-0 w-64 h-64 bg-flash/10 rounded-full blur-3xl transform translate-x-1/4 -translate-y-1/4 pointer-events-none"></div>
+                <h3 class="text-2xl font-bold mb-6 flex items-center"><i class="fa-solid fa-book-open text-flash mr-3"></i> Epistemology: How to interpret the literature?</h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div>
+                        <p class="text-sm text-gray-300 leading-relaxed mb-4">
+                            The literature on Flash Sintering is rich, but sometimes contradictory. For professionals and researchers, it is crucial to adopt a mature reading stance that <strong>avoids extreme simplifications</strong>: not everything is exclusively "trivial Joule Heating," nor does everything require invoking "New Magical Physics."
+                        </p>
+                        <p class="text-sm text-gray-300 leading-relaxed">
+                            Many anomalous observations are due to the vast difference between the $T_{furnace}$ read by the thermocouple and the extremely high local $T_{sample}$ during the event.
+                        </p>
+                    </div>
+                    <div class="bg-gray-800 p-5 rounded-xl border border-gray-700">
+                        <ul class="space-y-3">
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-circle-exclamation text-yellow-500 mt-1 mr-3"></i>
+                                <div>
+                                    <strong class="text-sm text-white block">Correlation vs. Causality</strong>
+                                    <span class="text-xs text-gray-400">Just because light emission occurs along with densification does not mean photo-ionization is the mechanical cause.</span>
+                                </div>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-scale-unbalanced text-blue-400 mt-1 mr-3"></i>
+                                <div>
+                                    <strong class="text-sm text-white block">Material Dependence</strong>
+                                    <span class="text-xs text-gray-400">Dominant mechanisms in ZnO are not necessarily the same as in doped Alumina or an ionic glass.</span>
+                                </div>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-flask-vial text-flash mt-1 mr-3"></i>
+                                <div>
+                                    <strong class="text-sm text-white block">Process Control Matters</strong>
+                                    <span class="text-xs text-gray-400">Constant Voltage will produce radically different thermo-mechanical results compared to rigorous current ramps (CFS).</span>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- INTERACTIVE SIMULATORS (Tabs) -->
+    <section id="simulador" class="py-20 bg-dark text-white relative border-t border-gray-700">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-8 reveal-up">
+                <h2 class="text-3xl font-bold mb-4">Virtual Sintering Laboratory</h2>
+                <p class="text-gray-400 max-w-2xl mx-auto">
+                    Explore the process thermodynamics through our two computational modules.
+                </p>
+            </div>
+
+            <!-- Tab Navigation -->
+            <div class="flex justify-center mb-8 border-b border-gray-700 reveal-up delay-100">
+                <button id="btnTabBasic" class="px-8 py-4 text-sm font-bold uppercase tracking-wide text-flash border-b-2 border-flash transition-all">
+                    <i class="fa-solid fa-vial mr-2"></i> Material Comparator (Basic)
+                </button>
+                <button id="btnTabCFS" class="px-8 py-4 text-sm font-bold uppercase tracking-wide text-gray-500 hover:text-gray-300 border-b-2 border-transparent transition-all">
+                    <i class="fa-solid fa-sliders mr-2"></i> Current Control (Advanced - CFS)
+                </button>
+            </div>
+
+            <!-- TAB 1: BASIC SIMULATOR (Multiple Mat.) -->
+            <div id="tabBasicContent" class="block reveal-up delay-200">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start bg-gray-800 rounded-3xl p-8 shadow-2xl">
+                    <div class="col-span-1 space-y-6">
+                        <div class="bg-gray-700/30 p-4 rounded-xl border border-gray-600">
+                            <div class="flex justify-between items-center mb-3">
+                                <label class="block text-sm font-medium text-gray-300">Materials to Compare</label>
+                                <span class="text-xs text-flash px-2 py-1 bg-gray-900 rounded-full"><span id="countMat">1</span>/3</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3 max-h-40 overflow-y-auto custom-scrollbar-dark pr-2" id="materialCheckboxes">
+                                <!-- Injected via JS -->
+                            </div>
+                            <p id="matError" class="text-xs text-red-400 mt-2 hidden transition-opacity">Select at least 1 and up to 3 materials.</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-300 mb-2">Initial Electric Field: <span id="eFieldDisplay" class="text-flash font-bold">100</span> V/cm</label>
+                            <input type="range" id="eFieldSlider" min="0" max="300" value="100" class="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer accent-flash">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-300 mb-2">Furnace Temperature: <span id="tempDisplay" class="text-yellow-500 font-bold">850</span> °C</label>
+                            <input type="range" id="tempSlider" min="500" max="1500" value="850" class="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer accent-yellow-500">
+                        </div>
+                        <div class="bg-gray-700/50 p-4 rounded-xl border border-gray-600">
+                            <h4 class="font-semibold text-flash mb-2">Process Status</h4>
+                            <div id="statusText" class="text-sm text-gray-300 space-y-1">Ready to start density simulation.</div>
+                        </div>
+                        <button id="btnSimular" class="w-full bg-flash hover:bg-flash-dark text-white font-bold py-3 px-4 rounded-xl transition flex items-center justify-center">
+                            <i class="fa-solid fa-play mr-2"></i> Start Experiment
+                        </button>
+                    </div>
+
+                    <div class="col-span-1 lg:col-span-2 relative h-[32rem] w-full bg-gray-900/50 rounded-2xl p-4 border border-gray-700">
+                        <canvas id="sinterChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: ADVANCED CFS SIMULATOR -->
+            <div id="tabCFSContent" class="hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                    <div class="col-span-1 lg:col-span-1 bg-gray-800 rounded-3xl p-6 shadow-2xl space-y-5 border border-gray-700">
+                        <h3 class="text-lg font-bold text-flash mb-4 border-b border-gray-600 pb-2"><i class="fa-solid fa-microchip mr-2"></i>CFS Parameters</h3>
+                        <div class="tooltip relative">
+                            <label class="block text-xs font-semibold text-gray-400 mb-1 uppercase tracking-wide">Operation Mode <i class="fa-solid fa-circle-info ml-1 cursor-help"></i></label>
+                            <div class="tooltip-text absolute z-10 w-64 p-2 -mt-2 ml-4 text-xs bg-gray-900 text-gray-300 rounded shadow-lg border border-gray-600 top-full left-0">Defines how the power supply acts after flash ignition.</div>
+                            <select id="cfsMode" class="w-full bg-gray-700 border border-gray-600 text-white text-sm rounded-lg focus:ring-flash focus:border-flash block p-2.5">
+                                <option value="constant-v">Constant Voltage (Conventional)</option>
+                                <option value="ramp">Current Control (Ramp)</option>
+                                <option value="step">Current Control (Steps)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <div class="flex justify-between"><label class="text-xs font-semibold text-gray-400 uppercase">Furnace Temp</label><span id="cfsTempDisplay" class="text-xs font-bold text-yellow-500">850 °C</span></div>
+                            <input type="range" id="cfsTempSlider" min="500" max="1200" value="850" class="w-full h-1.5 mt-2 bg-gray-600 rounded-lg appearance-none cursor-pointer accent-yellow-500">
+                        </div>
+                        <div class="tooltip relative">
+                            <div class="flex justify-between items-center"><label class="text-xs font-semibold text-gray-400 uppercase">Field (E₀)</label><span id="cfsEDisplay" class="text-xs font-bold text-flash">100 V/cm</span></div>
+                            <div class="tooltip-text absolute z-10 w-64 p-2 text-xs bg-gray-900 text-gray-300 rounded shadow-lg border border-gray-600 top-full left-0">The initial voltage applied to the sample to trigger the incubation mechanism (Phase I).</div>
+                            <input type="range" id="cfsESlider" min="10" max="250" value="100" class="w-full h-1.5 mt-2 bg-gray-600 rounded-lg appearance-none cursor-pointer accent-flash">
+                        </div>
+                        <div id="cfsLimitContainer">
+                            <div class="flex justify-between items-center"><label class="text-xs font-semibold text-gray-400 uppercase">Max Current (J)</label><span id="cfsJDisplay" class="text-xs font-bold text-purple-400">100 mA/mm²</span></div>
+                            <input type="range" id="cfsJSlider" min="10" max="500" value="100" class="w-full h-1.5 mt-2 bg-gray-600 rounded-lg appearance-none cursor-pointer accent-purple-400">
+                        </div>
+                        <div id="cfsRampContainer" class="hidden">
+                            <div class="flex justify-between items-center"><label class="text-xs font-semibold text-gray-400 uppercase">Ramp Rate</label><span id="cfsRampDisplay" class="text-xs font-bold text-blue-400">10 mA/s</span></div>
+                            <input type="range" id="cfsRampSlider" min="1" max="50" value="10" class="w-full h-1.5 mt-2 bg-gray-600 rounded-lg appearance-none cursor-pointer accent-blue-400">
+                        </div>
+                        <button id="btnSimularCFS" class="w-full bg-flash hover:bg-flash-dark text-white font-bold py-3 px-4 rounded-xl transition mt-4"><i class="fa-solid fa-play mr-2"></i> Simulate Process</button>
+                    </div>
+
+                    <div class="col-span-1 lg:col-span-3 space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="bg-gray-800 rounded-2xl p-4 shadow-lg border border-gray-700 h-64 relative">
+                                <h4 class="text-xs text-gray-400 uppercase tracking-widest mb-2 font-bold absolute top-4 left-4 z-10 bg-gray-800/80 px-2 rounded">Electrical Profile (E & J)</h4>
+                                <canvas id="cfsElectricChart"></canvas>
+                            </div>
+                            <div class="bg-gray-800 rounded-2xl p-4 shadow-lg border border-gray-700 h-64 relative">
+                                <h4 class="text-xs text-gray-400 uppercase tracking-widest mb-2 font-bold absolute top-4 left-4 z-10 bg-gray-800/80 px-2 rounded">Thermodynamics (P & T_sample)</h4>
+                                <canvas id="cfsThermoChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="bg-gray-800 rounded-2xl p-5 shadow-lg border border-gray-700 flex flex-col items-center justify-center">
+                                <h4 class="text-sm text-gray-300 font-bold mb-4 text-center">Microstructural Homogeneity</h4>
+                                <div id="sampleVisual" class="w-full max-w-[120px] h-12 rounded border border-gray-500 map-cold shadow-inner transition-all duration-1000 relative">
+                                    <div class="absolute -left-3 top-1/2 transform -translate-y-1/2 w-3 h-6 bg-gray-400 rounded-l"></div>
+                                    <div class="absolute -right-3 top-1/2 transform -translate-y-1/2 w-3 h-6 bg-gray-400 rounded-r"></div>
+                                </div>
+                                <div id="sampleStatus" class="mt-4 text-xs font-semibold text-gray-500 text-center h-8">Waiting for simulation...</div>
+                            </div>
+                            <div class="col-span-1 md:col-span-2 bg-gray-800 rounded-2xl p-5 shadow-lg border border-gray-700 overflow-y-auto h-40 custom-scrollbar-dark">
+                                <h4 class="text-sm font-bold text-flash mb-2"><i class="fa-solid fa-graduation-cap mr-2"></i>Advanced Interpretation (CFS)</h4>
+                                <p id="cfsTextAnalysis" class="text-xs text-gray-300 leading-relaxed mb-3"><strong>Current-Controlled Flash Sintering (CFS)</strong> is essential to avoid thermal runaway inherent to materials with a Positive Temperature Coefficient (PTC).</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- GEOMETRY AND SCALE -->
+    <section id="geometria-escala" class="py-20 bg-white border-t border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16 reveal-up">
+                <span class="text-flash font-bold tracking-wider uppercase text-sm">Form Factor and Process Engineering</span>
+                <h2 class="text-3xl font-extrabold text-gray-900 mt-2 mb-4">Geometry, Current Distribution, and Scalability</h2>
+                <p class="text-gray-600 max-w-3xl mx-auto leading-relaxed">
+                    The sample shape in EFAS is not a trivial detail. It is the central parameter that dictates the preferential paths of the electric current, thermal dissipation, and the emergence of <em>hotspots</em>, being the main obstacle in scaling-up for the industry.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
+                
+                <!-- FEA Interactive Module -->
+                <div class="bg-gray-50 rounded-3xl p-6 shadow-sm border border-gray-200 space-y-6 reveal-up delay-100">
+                    <h3 class="text-xl font-bold text-gray-900 border-b border-gray-300 pb-3 flex items-center">
+                        <i class="fa-solid fa-shapes text-flash mr-3"></i> Conceptual Multi-Geometry Simulator
+                    </h3>
+                    <p class="text-xs text-gray-500 italic bg-yellow-50 p-2 rounded border border-yellow-200">
+                        *Note: Educational and qualitative representation of the thermo-electric field. Does not replace multiphysics Finite Element Analysis (FEA).
+                    </p>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2 uppercase tracking-wide">Select Base Geometry</label>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="geoSelector">
+                            <button class="geo-btn active bg-gray-900 text-white py-2 px-3 rounded-lg text-xs font-bold transition" data-geo="rect">Simple Bar</button>
+                            <button class="geo-btn bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 py-2 px-3 rounded-lg text-xs font-bold transition" data-geo="dogbone">Dog-bone</button>
+                            <button class="geo-btn bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 py-2 px-3 rounded-lg text-xs font-bold transition" data-geo="disk">Disk / Cylinder</button>
+                            <button class="geo-btn bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 py-2 px-3 rounded-lg text-xs font-bold transition" data-geo="scaffold">3D Scaffold</button>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4 pt-2">
+                        <div>
+                            <div class="flex justify-between items-center mb-1"><label class="text-xs font-semibold text-gray-600 uppercase">Scale Factor (Volume)</label><span id="feaScaleVal" class="text-xs font-bold text-red-500">1x</span></div>
+                            <input type="range" id="feaScaleSlider" min="1" max="5" value="1" class="w-full h-1.5 bg-gray-300 rounded-lg appearance-none cursor-pointer accent-red-500">
+                        </div>
+                        <div>
+                            <div class="flex justify-between items-center mb-1"><label class="text-xs font-semibold text-gray-600 uppercase">Thickness / A/V Ratio</label><span id="feaThickVal" class="text-xs font-bold text-blue-500">Thin</span></div>
+                            <input type="range" id="feaThickSlider" min="1" max="5" value="1" class="w-full h-1.5 bg-gray-300 rounded-lg appearance-none cursor-pointer accent-blue-500">
+                        </div>
+                    </div>
+
+                    <div class="relative w-full h-64 bg-gray-900 rounded-2xl overflow-hidden flex items-center justify-center border border-gray-700 shadow-inner">
+                        <span class="absolute top-3 left-3 text-[10px] uppercase font-bold text-gray-400 tracking-widest z-10">Joule Thermal Map</span>
+                        <svg id="feaVisualizer" width="100%" height="100%" viewBox="0 0 500 300" preserveAspectRatio="xMidYMid meet" class="fea-svg-pulse">
+                            <defs>
+                                <radialGradient id="grad-rect" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fef08a" id="stop-core-rect"/><stop offset="100%" stop-color="#7f1d1d" id="stop-edge-rect"/></radialGradient>
+                                <radialGradient id="grad-disk" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fef08a" id="stop-core-disk"/><stop offset="100%" stop-color="#7f1d1d" id="stop-edge-disk"/></radialGradient>
+                                <linearGradient id="grad-dogbone" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" stop-color="#450a0a" /><stop offset="30%" stop-color="#b91c1c" id="stop-mid1-dogbone"/><stop offset="50%" stop-color="#fef08a" id="stop-core-dogbone"/><stop offset="70%" stop-color="#b91c1c" id="stop-mid2-dogbone"/><stop offset="100%" stop-color="#450a0a" />
+                                </linearGradient>
+                                <radialGradient id="grad-scaffold" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fef08a" id="stop-core-scaf"/><stop offset="100%" stop-color="#7f1d1d" id="stop-edge-scaf"/></radialGradient>
+                            </defs>
+                            <g id="fea-group" transform="translate(0,0)"></g>
+                        </svg>
+                    </div>
+                    
+                    <div class="bg-blue-50 p-3 rounded-xl border border-blue-100">
+                        <p id="feaDescription" class="text-xs text-blue-800 leading-relaxed font-medium"><strong>Simple Bar:</strong> Current flow is relatively uniform. However, radiative cooling at the edges creates a natural thermal gradient from the core to the surface.</p>
+                    </div>
+                </div>
+
+                <!-- The Scale Wall & Comparatives -->
+                <div class="space-y-8 reveal-up delay-200">
+                    <div>
+                        <h3 class="text-2xl font-bold text-gray-900 mb-4 flex items-center">Scale Matters (Scaling-Up)</h3>
+                        <p class="text-sm text-gray-600 leading-relaxed mb-4">Why doesn't a perfect densification of a 5 mm cylinder automatically translate to a 50 cm part? The answer lies in the <strong>thermal balance</strong>. Joule heating is volumetric ($V \propto r^3$), but radiative extraction occurs at the surface ($A \propto r^2$).</p>
+                        <p class="text-sm text-gray-600 leading-relaxed">As the part grows, the Area/Volume ratio drops. Heat gets trapped in the core, generating the <em>Core-Shell Effect</em>, originating thermal stresses and fracture.</p>
+                    </div>
+                    <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+                        <table class="min-w-full text-sm text-left">
+                            <thead class="bg-gray-100 text-gray-700">
+                                <tr><th class="py-3 px-4 font-bold border-b border-gray-200">Control</th><th class="py-3 px-4 font-bold border-b border-gray-200 text-flash-dark">Lab (< 5g)</th><th class="py-3 px-4 font-bold border-b border-gray-200 text-red-700">Industry (> 1kg)</th></tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100">
+                                <tr><td class="py-3 px-4 font-semibold text-gray-800">Thermal Gradient</td><td class="py-3 px-4 text-gray-600">Marginal</td><td class="py-3 px-4 text-red-600 font-medium">Severe (Core-Shell)</td></tr>
+                                <tr><td class="py-3 px-4 font-semibold text-gray-800">Electrodes</td><td class="py-3 px-4 text-gray-600">Wires (Pt/Au)</td><td class="py-3 px-4 text-gray-600">Graphite/Steel Plates</td></tr>
+                                <tr><td class="py-3 px-4 font-semibold text-gray-800">Thermal Insulation</td><td class="py-3 px-4 text-gray-600">Free air</td><td class="py-3 px-4 text-gray-600 font-medium">Packaging (Ceramic wool)</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- BEYOND DENSIFICATION -->
+    <section id="alem-densificacao" class="py-20 bg-gray-900 text-white border-t border-gray-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-10 reveal-up">
+                <span class="text-flash font-bold tracking-wider uppercase text-sm">The Processing Frontier</span>
+                <h2 class="text-3xl md:text-4xl font-extrabold text-white mt-2 mb-4">Beyond Densification: Flash Joining & Flash Crystallization</h2>
+                <p class="text-gray-400 max-w-3xl mx-auto leading-relaxed">
+                    EFAS technology transcends mere powder consolidation. Electric field modulation now enables ultrafast joining of dissimilar interfaces and nanoscale control of glass crystallization.
+                </p>
+            </div>
+
+            <!-- Internal Tab Navigation -->
+            <div class="flex justify-center mb-10 border-b border-gray-700 reveal-up delay-100">
+                <button id="btnTabJoining" class="px-6 py-4 text-sm font-bold uppercase tracking-wide text-flash border-b-2 border-flash transition-all">
+                    <i class="fa-solid fa-link mr-2"></i> Flash Joining
+                </button>
+                <button id="btnTabCryst" class="px-6 py-4 text-sm font-bold uppercase tracking-wide text-gray-500 hover:text-gray-300 border-b-2 border-transparent transition-all">
+                    <i class="fa-solid fa-gem mr-2"></i> Flash Crystallization
+                </button>
+            </div>
+
+            <!-- CONTENT: FLASH JOINING -->
+            <div id="contentJoining" class="block animate-fade-in reveal-up delay-200">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                    <div class="space-y-6">
+                        <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700">
+                            <h3 class="text-xl font-bold text-flash mb-3"><i class="fa-solid fa-network-wired mr-2"></i> Flash Joining Mechanism</h3>
+                            <p class="text-sm text-gray-300 leading-relaxed mb-4">By applying an electric field, the physical interface between two blocks acts as a <strong>contact resistance</strong>. The passage of current focuses Joule heat release in this specific region (smaller Heat Affected Zone).</p>
+                        </div>
+                    </div>
+                    <div class="space-y-6">
+                        <div class="bg-gray-800 rounded-2xl p-6 border border-gray-700 flex flex-col items-center justify-center relative overflow-hidden h-48">
+                            <h4 class="text-xs font-bold text-gray-400 uppercase tracking-widest absolute top-4 left-4 z-10">Interfacial Dynamics</h4>
+                            <div class="flex items-center w-full max-w-sm relative mt-4">
+                                <div class="w-1/2 h-20 bg-gray-600 rounded-l flex items-center justify-center font-bold text-gray-300 border-r-4 border-gray-900 z-10">Ceramic A</div>
+                                <div class="w-2 h-24 bg-red-500 absolute left-1/2 transform -translate-x-1/2 z-20 interface-glow transition-all duration-300"></div>
+                                <div class="w-1/2 h-20 bg-gray-600 rounded-r flex items-center justify-center font-bold text-gray-300 border-l-4 border-gray-900 z-10">Ceramic B</div>
+                                <div class="absolute inset-0 flex items-center justify-start overflow-hidden pointer-events-none z-30">
+                                    <div class="w-2 h-2 bg-flash rounded-full particle shadow-[0_0_10px_#4fd1c5]"></div>
+                                    <div class="w-2 h-2 bg-flash rounded-full particle shadow-[0_0_10px_#4fd1c5] mt-8"></div>
+                                    <div class="w-2 h-2 bg-flash rounded-full particle shadow-[0_0_10px_#4fd1c5] -mt-8"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CONTENT: FLASH CRYSTALLIZATION -->
+            <div id="contentCryst" class="hidden animate-fade-in">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                    <div class="space-y-6">
+                        <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700">
+                            <h3 class="text-xl font-bold text-flash mb-3"><i class="fa-solid fa-cubes mr-2"></i> Glass Modulation</h3>
+                            <p class="text-sm text-gray-300 leading-relaxed mb-4"><strong>Flash Crystallization</strong> merges sintering and crystallization into a single step. The current ramp kinetically controls <em>nucleation vs. growth</em> in fractions of a minute.</p>
+                        </div>
+                    </div>
+                    <div class="space-y-6">
+                        <div class="bg-gray-800 rounded-2xl p-4 border border-gray-700 h-64 relative">
+                            <h4 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2 absolute top-4 left-4 z-10">Structural Dynamics under Power Ramp</h4>
+                            <canvas id="crystChart" class="relative z-20 mt-8"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ADVANCED FAMILIES -->
+    <section id="avancados" class="py-20 bg-gray-50 border-t border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12 reveal-up">
+                <span class="text-flash font-bold tracking-wider uppercase text-sm">Knowledge Frontier</span>
+                <h2 class="text-3xl font-extrabold text-gray-900 mt-2 mb-4">Advanced Material Families Processed by EFAS</h2>
+            </div>
+            
+            <div class="flex flex-wrap gap-3 mb-10 justify-center reveal-up delay-100" id="filterContainer">
+                <button class="filter-btn active bg-gray-900 text-white px-4 py-2 rounded-full text-sm font-semibold transition" data-filter="all">All</button>
+                <button class="filter-btn bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded-full text-sm font-semibold transition" data-filter="mech-joule">Mechanism: Joule</button>
+                <button class="filter-btn bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded-full text-sm font-semibold transition" data-filter="app-extreme">Extreme Environments</button>
+            </div>
+
+            <div class="space-y-6 max-w-5xl mx-auto reveal-up delay-200" id="advancedMaterialsAccordion">
+                <!-- UHTCs -->
+                <div class="accordion-item bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden" data-category="mech-joule app-extreme">
+                    <button class="accordion-header w-full text-left p-6 flex justify-between items-center focus:outline-none hover:bg-gray-50 transition">
+                        <div><h3 class="text-xl font-bold text-gray-900">Ultra-High Temperature Ceramics (UHTCs)</h3><p class="text-sm text-gray-500 mt-1">Ex: B₄C, ZrB₂, HfB₂ and composites with SiC</p></div>
+                        <i class="fa-solid fa-chevron-down text-gray-400 transition-transform duration-300 icon-chevron"></i>
+                    </button>
+                    <div class="accordion-content hidden px-6 pb-6 border-t border-gray-100 pt-6">
+                        <p class="text-sm text-gray-600">Flash bypasses the need for 2000°C with ultrafast volumetric heating, consolidating without <em>coarsening</em>. High risk of local hotspots.</p>
+                    </div>
+                </div>
+                <!-- HECs -->
+                <div class="accordion-item bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden" data-category="mech-defects app-extreme">
+                    <button class="accordion-header w-full text-left p-6 flex justify-between items-center focus:outline-none hover:bg-gray-50 transition">
+                        <div><h3 class="text-xl font-bold text-gray-900">High Entropy Ceramics (HEOs/HECs)</h3></div>
+                        <i class="fa-solid fa-chevron-down text-gray-400 transition-transform duration-300 icon-chevron"></i>
+                    </button>
+                    <div class="accordion-content hidden px-6 pb-6 border-t border-gray-100 pt-6">
+                        <p class="text-sm text-gray-600">Flash Sintering injects energy quickly, forcing diffusional kinetics (which is sluggish) and retaining thermodynamically metastable disordered phases.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- BASE MATERIALS -->
+    <section id="materiais" class="py-20 bg-white border-t border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl font-bold text-gray-900 mb-12 text-center reveal-up">Base Materials Context</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="border border-gray-200 rounded-2xl p-6 text-center hover:shadow-lg transition reveal-up delay-100">
+                    <i class="fa-solid fa-cube text-4xl text-gray-400 mb-4 block"></i>
+                    <h4 class="font-bold text-gray-900 mb-2">Zirconia (YSZ)</h4>
+                    <p class="text-sm text-gray-600">Pioneer material. Fully densifies at ~850°C in seconds.</p>
+                </div>
+                <div class="border border-gray-200 rounded-2xl p-6 text-center hover:shadow-lg transition reveal-up delay-200">
+                    <i class="fa-solid fa-microchip text-4xl text-gray-400 mb-4 block"></i>
+                    <h4 class="font-bold text-gray-900 mb-2">Zinc Oxide (ZnO)</h4>
+                    <p class="text-sm text-gray-600">Semiconductor. Flash possible even at room temperature.</p>
+                </div>
+                <div class="border border-gray-200 rounded-2xl p-6 text-center hover:shadow-lg transition reveal-up delay-300">
+                    <i class="fa-solid fa-magnet text-4xl text-gray-400 mb-4 block"></i>
+                    <h4 class="font-bold text-gray-900 mb-2">Barium Titanate (BaTiO3)</h4>
+                    <p class="text-sm text-gray-600">Maintains fine grains, improving piezoelectric properties.</p>
+                </div>
+                <div class="border border-gray-200 rounded-2xl p-6 text-center hover:shadow-lg transition reveal-up delay-400">
+                    <i class="fa-solid fa-shield-halved text-4xl text-gray-400 mb-4 block"></i>
+                    <h4 class="font-bold text-gray-900 mb-2">Alumina (Al₂O₃)</h4>
+                    <p class="text-sm text-gray-600">Highly insulating. Requires very high temperatures for flash.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- SECTION: INTERACTIVE QUIZ (50 Q)           -->
+    <!-- ========================================== -->
+    <section id="simulado-interativo" class="py-24 bg-gray-50 border-t border-gray-300 print:bg-white print:py-0">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            
+            <!-- Quiz Header -->
+            <div class="text-center mb-12 no-print reveal-up" id="quizHeader">
+                <span class="text-flash font-bold tracking-wider uppercase text-sm">Assessment Laboratory</span>
+                <h2 class="text-3xl md:text-4xl font-extrabold text-gray-900 mt-2 mb-4">Interactive Quiz: EFAS / Flash Sintering</h2>
+                <p class="text-gray-600 max-w-3xl mx-auto leading-relaxed">
+                    Advanced educational platform designed to consolidate the understanding of the state of the art in Flash Sintering. Evaluate your mastery of mechanisms, processing, defectology, and applications.
+                </p>
+                
+                <div class="mt-8 flex flex-wrap justify-center gap-4">
+                    <button id="btnStartFull" class="bg-gray-900 hover:bg-gray-800 text-white font-bold py-3 px-6 rounded-full shadow-lg transition flex items-center">
+                        <i class="fa-solid fa-play mr-2"></i> Start Full Quiz (50 Q)
+                    </button>
+                    <button id="btnStartSection" class="bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 font-bold py-3 px-6 rounded-full shadow-sm transition flex items-center">
+                        <i class="fa-solid fa-list mr-2"></i> Answer by Section
+                    </button>
+                </div>
+            </div>
+
+            <!-- Configuration Panel (Hidden by default) -->
+            <div id="quizConfig" class="hidden bg-white rounded-3xl p-8 shadow-xl border border-gray-200 mb-12 no-print">
+                <h3 class="text-xl font-bold text-gray-900 mb-6 border-b border-gray-100 pb-4">Quiz Configuration</h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- Mode Selection -->
+                    <div>
+                        <h4 class="text-sm font-bold text-gray-700 uppercase tracking-wide mb-3">Usage Mode</h4>
+                        <div class="space-y-3">
+                            <label class="flex items-start cursor-pointer group">
+                                <input type="radio" name="quizMode" value="study" class="mt-1 w-4 h-4 text-flash focus:ring-flash border-gray-300" checked>
+                                <div class="ml-3">
+                                    <span class="block text-sm font-bold text-gray-900">Study Mode</span>
+                                    <span class="block text-xs text-gray-500 mt-0.5">Immediate feedback after each answer, with technical comments.</span>
+                                </div>
+                            </label>
+                            <label class="flex items-start cursor-pointer group">
+                                <input type="radio" name="quizMode" value="exam" class="mt-1 w-4 h-4 text-flash focus:ring-flash border-gray-300">
+                                <div class="ml-3">
+                                    <span class="block text-sm font-bold text-gray-900">Exam Mode</span>
+                                    <span class="block text-xs text-gray-500 mt-0.5">Correction only at the end. Generates score, time, and full report.</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- Section Selection -->
+                    <div id="quizSectionSelect" class="hidden opacity-50 pointer-events-none transition-all">
+                        <h4 class="text-sm font-bold text-gray-700 uppercase tracking-wide mb-3 flex justify-between">
+                            <span>Topics</span>
+                            <span class="text-xs text-flash font-normal cursor-pointer" id="btnToggleAllSections">Select All</span>
+                        </h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto custom-scrollbar pr-2" id="quizSectionsContainer">
+                            <!-- Generated via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 flex justify-end space-x-4 border-t border-gray-100 pt-6">
+                    <button id="btnCancelConfig" class="px-5 py-2 text-sm font-semibold text-gray-500 hover:text-gray-800 transition">Cancel</button>
+                    <button id="btnConfirmStart" class="bg-flash hover:bg-flash-dark text-white font-bold py-2 px-8 rounded-xl shadow transition">Start</button>
+                </div>
+            </div>
+
+            <!-- Name Popup (Hidden by default) -->
+            <div id="namePopup" class="fixed inset-0 bg-gray-900/80 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-4 transition-opacity">
+                <div class="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl transform transition-all">
+                    <div class="text-center mb-6">
+                        <div class="w-16 h-16 bg-flash-glow text-flash rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
+                            <i class="fa-solid fa-user-graduate"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-gray-900">Identification</h3>
+                        <p class="text-sm text-gray-500 mt-2">Enter your name to appear on the final performance report.</p>
+                    </div>
+                    <div class="space-y-4">
+                        <input type="text" id="userNameInput" placeholder="Your full name" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:border-flash focus:ring-2 focus:ring-flash/20 transition outline-none text-gray-700 font-medium">
+                        <button id="btnStartQuizWithName" class="w-full bg-flash hover:bg-flash-dark text-white font-bold py-3 px-4 rounded-xl shadow transition">
+                            Start Assessment
+                        </button>
+                        <button id="btnCancelNamePopup" class="w-full text-gray-500 hover:text-gray-800 font-semibold py-2 transition">
+                            Go Back
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Active Quiz Area (Hidden by default) -->
+            <div id="quizActive" class="hidden bg-white rounded-3xl shadow-2xl border border-gray-200 overflow-hidden no-print">
+                <!-- Header / Progress -->
+                <div class="bg-gray-900 text-white p-5 flex justify-between items-center">
+                    <div class="flex items-center space-x-4">
+                        <span class="bg-gray-800 text-flash text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider" id="activeModeLabel">Study Mode</span>
+                        <span class="text-sm font-medium text-gray-300" id="activeSectionLabel">Section 1: Fundamentals</span>
+                    </div>
+                    <div class="text-sm font-bold bg-gray-800 px-3 py-1 rounded-lg border border-gray-700">
+                        Question <span id="activeQuestionNum" class="text-flash">1</span> / <span id="activeTotalQuestions">50</span>
+                    </div>
+                </div>
+                <!-- Progress Bar -->
+                <div class="w-full bg-gray-200 h-1.5"><div id="activeProgressBar" class="bg-flash h-1.5 transition-all duration-300" style="width: 2%"></div></div>
+
+                <!-- Question Content -->
+                <div class="p-8 md:p-12 min-h-[400px] flex flex-col justify-center">
+                    <h3 class="text-xl md:text-2xl font-bold text-gray-900 mb-8 leading-relaxed" id="questionText">
+                        Question text here...
+                    </h3>
+                    
+                    <div class="space-y-3" id="optionsContainer">
+                        <!-- Generated via JS -->
+                    </div>
+
+                    <!-- Feedback Box (Study Mode) -->
+                    <div id="feedbackBox" class="hidden mt-8 p-5 rounded-xl border text-sm leading-relaxed transition-all">
+                        <div class="font-bold mb-2 uppercase tracking-wide text-xs" id="feedbackTitle">Result</div>
+                        <p id="feedbackText" class="text-gray-700"></p>
+                    </div>
+                </div>
+
+                <!-- Footer Nav -->
+                <div class="bg-gray-50 border-t border-gray-200 p-5 flex justify-between items-center">
+                    <button id="btnPrevQuestion" class="px-6 py-2.5 rounded-xl font-semibold text-gray-600 hover:bg-gray-200 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i class="fa-solid fa-arrow-left mr-2"></i> Previous
+                    </button>
+                    <button id="btnNextQuestion" class="bg-gray-900 hover:bg-gray-800 text-white px-8 py-2.5 rounded-xl font-bold shadow transition">
+                        Next <i class="fa-solid fa-arrow-right ml-2"></i>
+                    </button>
+                    <button id="btnFinishQuiz" class="hidden bg-flash hover:bg-flash-dark text-white px-8 py-2.5 rounded-xl font-bold shadow transition">
+                        Finish Quiz <i class="fa-solid fa-flag-checkered ml-2"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Results Area (Hidden by default) -->
+            <div id="quizResults" class="hidden">
+                <div class="bg-white rounded-3xl shadow-2xl border border-gray-200 overflow-hidden mb-8">
+                    
+                    <!-- Results Top -->
+                    <div class="bg-gradient-to-r from-gray-900 to-gray-800 p-8 text-center relative">
+                        <h2 class="text-3xl font-extrabold text-white mb-2">Performance Report</h2>
+                        <p class="text-gray-400 text-sm">EFAS / Flash Sintering Quiz</p>
+                        <p class="text-flash text-lg font-semibold mt-2" id="resUserNameDisplay"></p>
+                        
+                        <div class="mt-8 flex flex-wrap justify-center gap-6">
+                            <div class="bg-gray-800/50 border border-gray-700 p-5 rounded-2xl w-40">
+                                <span class="block text-gray-400 text-xs uppercase tracking-wider mb-1">Score</span>
+                                <span class="block text-4xl font-black text-white" id="resScore">42/50</span>
+                            </div>
+                            <div class="bg-gray-800/50 border border-gray-700 p-5 rounded-2xl w-40">
+                                <span class="block text-gray-400 text-xs uppercase tracking-wider mb-1">Accuracy</span>
+                                <span class="block text-4xl font-black text-flash" id="resPercent">84%</span>
+                            </div>
+                        </div>
+
+                        <div class="mt-6 inline-block bg-white/10 px-6 py-2 rounded-full border border-white/20">
+                            <span class="text-sm font-bold text-white" id="resFeedbackTier">Good technical mastery</span>
+                        </div>
+                    </div>
+
+                    <!-- Results Body -->
+                    <div class="p-8 grid grid-cols-1 lg:grid-cols-2 gap-12">
+                        <!-- Chart Section Performance -->
+                        <div class="h-64 relative">
+                            <h4 class="text-sm font-bold text-gray-800 uppercase tracking-wide mb-4 text-center">Topic Performance</h4>
+                            <canvas id="quizRadarChart"></canvas>
+                        </div>
+                        
+                        <!-- Quick Actions -->
+                        <div class="flex flex-col justify-center space-y-4 no-print">
+                            <button id="btnReviewErrors" class="w-full bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 font-bold py-3 px-4 rounded-xl transition flex items-center justify-between">
+                                <span><i class="fa-solid fa-magnifying-glass mr-2"></i> Review Wrong Questions</span>
+                                <span class="bg-red-200 text-red-800 text-xs px-2 py-1 rounded-lg" id="resWrongCount">8 Errors</span>
+                            </button>
+                            <button id="btnViewFullKey" class="w-full bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 font-bold py-3 px-4 rounded-xl transition flex items-center">
+                                <i class="fa-solid fa-list-check mr-2"></i> Show Full Answer Key
+                            </button>
+                            <button id="btnExportPrint" class="w-full bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 font-bold py-3 px-4 rounded-xl transition flex items-center">
+                                <i class="fa-solid fa-print mr-2"></i> Export / Print Report
+                            </button>
+                            <button id="btnRestartQuiz" class="w-full bg-gray-900 hover:bg-gray-800 text-white font-bold py-3 px-4 rounded-xl shadow transition mt-4 flex justify-center items-center">
+                                <i class="fa-solid fa-rotate-right mr-2"></i> Retake Quiz
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Review List / Key -->
+                <div id="quizReviewList" class="hidden space-y-4 pb-12">
+                    <!-- Filled via JS -->
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-gray-400 py-12 print:hidden">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <div class="flex items-center justify-center mb-6">
+                <i class="fa-solid fa-bolt text-flash text-xl mr-2"></i>
+                <span class="font-bold text-lg text-white">FlashSintering Web</span>
+            </div>
+            
+<p class="text-base text-gray-300">
+
+                    <span class="font-semibold text-flash">Developed by:</span> Eng. Daniel Fernandes and Prof. Dr. Daniel A. Macedo
+
+                </p>            
+        </div>
+    </footer>
+
+    <!-- ========================================================
+         ALL UNIFIED SCRIPTS (FULLY RESTORED)
+    ======================================================== -->
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            
+            /* ========================================================
+               NEW LOGIC: OBSERVER FOR SCROLL ANIMATIONS (REVEAL)
+            ======================================================== */
+            const observerOptions = {
+                root: null,
+                rootMargin: '0px',
+                threshold: 0.15
+            };
+
+            const observer = new IntersectionObserver((entries, observer) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, observerOptions);
+
+            document.querySelectorAll('.reveal-up').forEach(el => observer.observe(el));
+
+
+            /* ========================================================
+               1. BASIC SIMULATOR LOGIC (MATERIAL COMPARISON)
+            ======================================================== */
+            const materiaisDB = {
+                'zno': { nome: 'ZnO', baseTemp: 700, eFactor: 3.5, color: '#38b2ac', bgColor: 'rgba(56, 178, 172, 0.1)' },
+                'ceo2_dop': { nome: 'Doped CeO₂', baseTemp: 900, eFactor: 3.0, color: '#f6ad55', bgColor: 'rgba(246, 173, 85, 0.1)' },
+                'ceo2': { nome: 'CeO₂', baseTemp: 1050, eFactor: 2.5, color: '#ed8936', bgColor: 'rgba(237, 137, 54, 0.1)' },
+                'zro2_dop': { nome: 'Doped ZrO₂ (YSZ)', baseTemp: 1150, eFactor: 3.0, color: '#9f7aea', bgColor: 'rgba(159, 122, 234, 0.1)' },
+                'zro2': { nome: 'ZrO₂', baseTemp: 1350, eFactor: 2.0, color: '#805ad5', bgColor: 'rgba(128, 90, 213, 0.1)' },
+                'batio3': { nome: 'BaTiO₃', baseTemp: 980, eFactor: 2.8, color: '#fc8181', bgColor: 'rgba(252, 129, 129, 0.1)' },
+                'al2o3': { nome: 'Al₂O₃', baseTemp: 1600, eFactor: 1.5, color: '#a0aec0', bgColor: 'rgba(160, 174, 192, 0.1)' }
+            };
+
+            const checkboxContainer = document.getElementById('materialCheckboxes');
+            Object.keys(materiaisDB).forEach(key => {
+                const isChecked = key === 'zro2_dop' ? 'checked' : ''; 
+                checkboxContainer.innerHTML += `
+                    <label class="flex items-center space-x-2 cursor-pointer group">
+                        <input type="checkbox" value="${key}" class="mat-checkbox w-4 h-4 rounded bg-gray-800 border-gray-500 text-flash focus:ring-flash" ${isChecked}>
+                        <span class="text-sm text-gray-400 transition group-hover:text-gray-200">${materiaisDB[key].nome}</span>
+                    </label>
+                `;
+            });
+
+            const checkboxes = document.querySelectorAll('.mat-checkbox');
+            const countDisplay = document.getElementById('countMat');
+            const matError = document.getElementById('matError');
+
+            checkboxes.forEach(box => {
+                box.addEventListener('change', () => {
+                    const checkedCount = document.querySelectorAll('.mat-checkbox:checked').length;
+                    if (checkedCount > 3) {
+                        box.checked = false; 
+                        matError.textContent = "Limit of 3 materials reached.";
+                        matError.classList.remove('hidden');
+                        setTimeout(() => matError.classList.add('hidden'), 3000);
+                    } else {
+                        countDisplay.textContent = checkedCount;
+                        if (checkedCount === 0) {
+                            matError.textContent = "Select at least 1 material.";
+                            matError.classList.remove('hidden');
+                        } else {
+                            matError.classList.add('hidden');
+                        }
+                    }
+                });
+            });
+
+            const eFieldSlider = document.getElementById('eFieldSlider');
+            const tempSlider = document.getElementById('tempSlider');
+            eFieldSlider.addEventListener('input', (e) => document.getElementById('eFieldDisplay').textContent = e.target.value);
+            tempSlider.addEventListener('input', (e) => document.getElementById('tempDisplay').textContent = e.target.value);
+
+            const ctxBasic = document.getElementById('sinterChart').getContext('2d');
+            let sinterChart = new Chart(ctxBasic, {
+                type: 'line',
+                data: { labels: Array.from({length: 60}, (_, i) => i), datasets: [] },
+                options: {
+                    responsive: true, maintainAspectRatio: false, animation: false,
+                    scales: {
+                        x: { title: { display: true, text: 'Time (s)' }, grid: { color: 'rgba(75, 85, 99, 0.2)' }, ticks: {color: '#9ca3af'} },
+                        y: { title: { display: true, text: 'Relative Density (%)' }, min: 40, max: 100, grid: { color: 'rgba(75, 85, 99, 0.2)' }, ticks: {color: '#9ca3af'} }
+                    },
+                    plugins: { legend: { labels: { color: '#e5e7eb', padding: 20, font: { size: 13 } } } }
+                }
+            });
+
+            let animationIntervalBasic;
+
+            function calculateCurve(isFlash, onsetTime) {
+                const data = [];
+                for(let t = 0; t <= 60; t++) {
+                    if (isFlash) { data.push(50 + 48 / (1 + Math.exp(-2 * (t - onsetTime)))); } 
+                    else { data.push(50 + (t * 0.1)); }
+                }
+                return data;
+            }
+
+            const btnSimular = document.getElementById('btnSimular');
+            const statusText = document.getElementById('statusText');
+
+            btnSimular.addEventListener('click', () => {
+                const E = parseInt(eFieldSlider.value);
+                const T = parseInt(tempSlider.value);
+                const selectedBoxes = Array.from(document.querySelectorAll('.mat-checkbox:checked'));
+                if (selectedBoxes.length === 0) return;
+
+                clearInterval(animationIntervalBasic);
+                
+                const simulationData = [];
+                const newDatasets = [];
+                let hasAnyFlash = false;
+                statusText.innerHTML = '';
+
+                selectedBoxes.forEach(box => {
+                    const matKey = box.value;
+                    const mat = materiaisDB[matKey];
+                    const thresholdTemp = mat.baseTemp - (E * mat.eFactor);
+                    const isFlash = T >= thresholdTemp && E > 0;
+                    if (isFlash) hasAnyFlash = true;
+
+                    const onsetTime = isFlash ? Math.max(3, 30 - ((T - thresholdTemp) / 15)) : 0;
+                    const targetData = calculateCurve(isFlash, onsetTime);
+                    simulationData.push({ matKey, targetData, isFlash, thresholdTemp });
+
+                    newDatasets.push({
+                        label: mat.nome, data: Array(60).fill(null), borderColor: mat.color, backgroundColor: mat.bgColor, borderWidth: 3, tension: 0.3, pointRadius: 0, fill: true
+                    });
+
+                    if (isFlash) statusText.innerHTML += `<div class="text-flash"><i class="fa-solid fa-bolt w-4"></i> <strong>${mat.nome}:</strong> Flash expected (~${Math.round(thresholdTemp)}°C)</div>`;
+                    else if (E === 0) statusText.innerHTML += `<div class="text-yellow-500"><i class="fa-solid fa-fire w-4"></i> <strong>${mat.nome}:</strong> Conventional</div>`;
+                    else statusText.innerHTML += `<div class="text-red-400"><i class="fa-solid fa-xmark w-4"></i> <strong>${mat.nome}:</strong> Insufficient energy (~${Math.round(thresholdTemp)}°C)</div>`;
+                });
+
+                sinterChart.data.datasets = newDatasets;
+                sinterChart.update();
+
+                btnSimular.disabled = true;
+                btnSimular.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Simulating...';
+                statusText.parentElement.classList.toggle('flash-animation', hasAnyFlash);
+
+                let currentTick = 0;
+                animationIntervalBasic = setInterval(() => {
+                    if (currentTick >= 60) {
+                        clearInterval(animationIntervalBasic);
+                        btnSimular.disabled = false;
+                        btnSimular.innerHTML = '<i class="fa-solid fa-play mr-2"></i> New Experiment';
+                        statusText.parentElement.classList.remove('flash-animation');
+                        return;
+                    }
+                    sinterChart.data.datasets.forEach((ds, i) => { ds.data[currentTick] = simulationData[i].targetData[currentTick]; });
+                    sinterChart.update();
+                    currentTick++;
+                }, 50); 
+            });
+
+
+            /* ========================================================
+               2. CFS SIMULATOR LOGIC (CURRENT CONTROL)
+            ======================================================== */
+            const cfsMode = document.getElementById('cfsMode');
+            const cfsTempSlider = document.getElementById('cfsTempSlider');
+            const cfsESlider = document.getElementById('cfsESlider');
+            const cfsJSlider = document.getElementById('cfsJSlider');
+            const cfsRampSlider = document.getElementById('cfsRampSlider');
+            const cfsRampContainer = document.getElementById('cfsRampContainer');
+            
+            cfsTempSlider.addEventListener('input', (e) => document.getElementById('cfsTempDisplay').textContent = e.target.value + ' °C');
+            cfsESlider.addEventListener('input', (e) => document.getElementById('cfsEDisplay').textContent = e.target.value + ' V/cm');
+            cfsJSlider.addEventListener('input', (e) => document.getElementById('cfsJDisplay').textContent = e.target.value + ' mA/mm²');
+            cfsRampSlider.addEventListener('input', (e) => document.getElementById('cfsRampDisplay').textContent = e.target.value + ' mA/s');
+
+            cfsMode.addEventListener('change', (e) => {
+                cfsRampContainer.classList.toggle('hidden', e.target.value !== 'ramp');
+            });
+
+            const ctxElec = document.getElementById('cfsElectricChart').getContext('2d');
+            const ctxTher = document.getElementById('cfsThermoChart').getContext('2d');
+
+            const chartConfig = {
+                responsive: true, maintainAspectRatio: false, animation: false,
+                plugins: { legend: { display: true, position: 'top', labels: { color: '#ccc', font: {size: 10} } } },
+                scales: {
+                    x: { ticks: { color: '#666', font: {size: 10} }, grid: { color: '#333' } },
+                    y: { ticks: { color: '#666', font: {size: 10} }, grid: { color: '#333' } },
+                    y1: { position: 'right', ticks: { color: '#666', font: {size: 10} }, grid: { display: false } }
+                }
+            };
+
+            let elecChart = new Chart(ctxElec, { type: 'line', data: { labels: Array.from({length: 60}, (_, i) => i), datasets: [] }, options: JSON.parse(JSON.stringify(chartConfig)) });
+            let therChart = new Chart(ctxTher, { type: 'line', data: { labels: Array.from({length: 60}, (_, i) => i), datasets: [] }, options: JSON.parse(JSON.stringify(chartConfig)) });
+
+            function simulateCFS(mode, T0, E_max, J_max, rampRate) {
+                const steps = 60; let dataE = [], dataJ = [], dataP = [], dataT = [];
+                let flashThreshold = 1100 - (E_max * 2.5);
+                let isFlash = (T0 > flashThreshold);
+                let onsetTime = isFlash ? 10 : 999; 
+
+                for (let t = 0; t < steps; t++) {
+                    let E_cur = E_max, J_cur = 0, T_samp = parseInt(T0);
+                    if (t < onsetTime) { J_cur = 1 + (t * 0.5); } 
+                    else {
+                        let t_f = t - onsetTime;
+                        if (mode === 'constant-v') { J_cur = Math.min(J_max * 2, 50 + Math.pow(t_f, 2) * 20); E_cur = E_max; T_samp = T0 + (J_cur * E_cur * 0.05); } 
+                        else if (mode === 'ramp') { J_cur = Math.min(J_max, rampRate * t_f); E_cur = J_cur > 0 ? Math.max(10, E_max - (t_f * 10)) : E_max; T_samp = T0 + (J_cur * E_cur * 0.02); }
+                        else if (mode === 'step') { J_cur = t_f < 15 ? J_max * 0.3 : t_f < 35 ? J_max * 0.6 : J_max; E_cur = Math.max(15, E_max - (J_cur * 0.4)); T_samp = T0 + (J_cur * E_cur * 0.015); }
+                    }
+                    if (E_cur < 0) E_cur = 0; if (J_cur > 500) J_cur = 500; 
+                    dataE.push(E_cur); dataJ.push(J_cur); dataP.push((E_cur * J_cur) / 1000); dataT.push(Math.min(2500, T_samp)); 
+                }
+                return { dataE, dataJ, dataP, dataT, isFlash, mode };
+            }
+
+            document.getElementById('btnSimularCFS').addEventListener('click', () => {
+                const mode = cfsMode.value, T0 = cfsTempSlider.value, E = cfsESlider.value, J = cfsJSlider.value, Ramp = cfsRampSlider.value;
+                const res = simulateCFS(mode, T0, E, J, Ramp);
+                const btn = document.getElementById('btnSimularCFS');
+                
+                btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Processing...';
+                const visual = document.getElementById('sampleVisual');
+                const statBox = document.getElementById('sampleStatus');
+                const textAnalysis = document.getElementById('cfsTextAnalysis');
+
+                visual.className = 'w-full max-w-[120px] h-12 rounded border border-gray-500 shadow-inner transition-all duration-1000 relative';
+                
+                if (!res.isFlash) {
+                    visual.classList.add('map-cold'); statBox.innerHTML = '<span class="text-gray-400">No Event</span>'; textAnalysis.innerHTML = 'Furnace temperature or Electric Field insufficient.';
+                } else if (mode === 'constant-v') {
+                    visual.classList.add('map-hotspot'); statBox.innerHTML = '<span class="text-red-500 font-bold"><i class="fa-solid fa-fire mr-1"></i> Critical Hotspot!</span>'; textAnalysis.innerHTML = '<strong>Constant Voltage:</strong> Lack of limitation causes <em>Thermal Runaway</em>. The sample fries in the center and may fracture.';
+                } else if (mode === 'ramp') {
+                    visual.classList.add('map-uniform'); statBox.innerHTML = '<span class="text-green-500 font-bold"><i class="fa-solid fa-check mr-1"></i> Uniform</span>'; textAnalysis.innerHTML = '<strong>CFS Ramp:</strong> Voltage reduction stabilizes the Power. The sample consolidates uniformly.';
+                } else {
+                    visual.classList.add('map-uniform', 'opacity-80'); statBox.innerHTML = '<span class="text-blue-400 font-bold"><i class="fa-solid fa-layer-group mr-1"></i> Steps</span>'; textAnalysis.innerHTML = '<strong>CFS Steps:</strong> Plateaus allow dissipating gradients. Used in complex geometries.';
+                }
+
+                elecChart.data.datasets = [{ label: 'E (V/cm)', data: res.dataE, borderColor: '#4fd1c5', yAxisID: 'y' }, { label: 'J (mA/mm²)', data: res.dataJ, borderColor: '#c084fc', yAxisID: 'y1', borderDash: [5, 5] }];
+                therChart.data.datasets = [{ label: 'Relative Power', data: res.dataP, borderColor: '#ef4444', yAxisID: 'y', backgroundColor: 'rgba(239, 68, 68, 0.1)', fill: true }, { label: 'T. Sample (°C)', data: res.dataT, borderColor: '#f59e0b', yAxisID: 'y1' }];
+                elecChart.update(); therChart.update();
+
+                setTimeout(() => { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-play mr-2"></i> New Test'; }, 1000);
+            });
+
+
+            /* ========================================================
+               3. TABS AND NAVIGATION LOGIC
+            ======================================================== */
+            function setupTabs(btn1, btn2, content1, content2) {
+                btn1.addEventListener('click', () => {
+                    content1.classList.remove('hidden'); content2.classList.add('hidden');
+                    btn1.classList.replace('text-gray-500', 'text-flash'); btn1.classList.replace('border-transparent', 'border-flash');
+                    btn2.classList.replace('text-flash', 'text-gray-500'); btn2.classList.replace('border-flash', 'border-transparent');
+                });
+                btn2.addEventListener('click', () => {
+                    content2.classList.remove('hidden'); content1.classList.add('hidden');
+                    btn2.classList.replace('text-gray-500', 'text-flash'); btn2.classList.replace('border-transparent', 'border-flash');
+                    btn1.classList.replace('text-flash', 'text-gray-500'); btn1.classList.replace('border-flash', 'border-transparent');
+                });
+            }
+            
+            setupTabs(document.getElementById('btnTabBasic'), document.getElementById('btnTabCFS'), document.getElementById('tabBasicContent'), document.getElementById('tabCFSContent'));
+            
+            // Crystallization/Joining Tabs
+            const btnCryst = document.getElementById('btnTabCryst');
+            let crystChartInit = false;
+            setupTabs(document.getElementById('btnTabJoining'), btnCryst, document.getElementById('contentJoining'), document.getElementById('contentCryst'));
+            btnCryst.addEventListener('click', () => {
+                if(!crystChartInit) {
+                    const ctx = document.getElementById('crystChart').getContext('2d');
+                    new Chart(ctx, {
+                        type: 'line',
+                        data: { labels: ['0s', '5s', '10s', '15s', '20s', '25s'], datasets: [{ label: 'Power Ramp (W)', data: [10, 50, 150, 250, 200, 180], borderColor: '#ef4444', tension: 0.4, yAxisID: 'y' }, { label: 'Crystalline Fraction (%)', data: [0, 5, 45, 85, 95, 98], borderColor: '#4fd1c5', backgroundColor: 'rgba(79, 209, 197, 0.2)', fill: true, tension: 0.4, yAxisID: 'y1' }] },
+                        options: { responsive: true, maintainAspectRatio: false, scales: { y: { display: false }, y1: { position: 'right', min: 0, max: 100 } } }
+                    });
+                    crystChartInit = true;
+                }
+            });
+
+
+            /* ========================================================
+               4. FEA LOGIC (GEOMETRY)
+            ======================================================== */
+            const geoGroup = document.getElementById('fea-group');
+            const geoBtns = document.querySelectorAll('.geo-btn');
+            const scaleSlider = document.getElementById('feaScaleSlider');
+            const thickSlider = document.getElementById('feaThickSlider');
+            
+            const geoPaths = {
+                'rect': `<rect x="100" y="100" width="300" height="100" rx="10" fill="url(#grad-rect)" stroke="#fca5a5" stroke-width="2"/>`,
+                'disk': `<circle cx="250" cy="150" r="100" fill="url(#grad-disk)" stroke="#fca5a5" stroke-width="2"/>`,
+                'dogbone': `<path d="M 50,80 L 150,80 C 180,80 180,110 210,110 L 290,110 C 320,110 320,80 350,80 L 450,80 L 450,220 L 350,220 C 320,220 320,190 290,190 L 210,190 C 180,190 180,220 150,220 L 50,220 Z" fill="url(#grad-dogbone)" stroke="#fca5a5" stroke-width="2"/>`,
+                'scaffold': `<g fill="url(#grad-scaffold)" stroke="#fca5a5" stroke-width="1"><rect x="150" y="50" width="40" height="200" rx="4"/><rect x="230" y="50" width="40" height="200" rx="4"/><rect x="310" y="50" width="40" height="200" rx="4"/><rect x="100" y="100" width="300" height="40" rx="4"/><rect x="100" y="160" width="300" height="40" rx="4"/></g>`
+            };
+
+            const geoDesc = {
+                'rect': '<strong>Simple Bar:</strong> Current flow is relatively uniform. However, radiative cooling at the edges creates a natural thermal gradient from the core to the surface.',
+                'dogbone': '<strong>Dog-bone Geometry:</strong> The constriction in the central region generates a critical current density. This area overheats drastically, promoting isolated densification and high risk of thermal failure.',
+                'disk': '<strong>Disk / Cylinder:</strong> Common in nuclear prototypes. The current tends to focus on the central axis, causing the dreaded core-shell effect if the area/volume ratio is unfavorable.',
+                'scaffold': '<strong>3D Scaffold / Porous Structures:</strong> Intersections (nodes) act as multiple constrictions. Heat concentrates at these vertices, welding the pores but threatening the global architectural integrity.'
+            };
+
+            function updateFeaVisuals() {
+                if(!geoGroup) return;
+                const s = parseInt(scaleSlider.value);
+                const t = parseInt(thickSlider.value);
+                document.getElementById('feaScaleVal').textContent = s + 'x';
+                document.getElementById('feaThickVal').textContent = t === 1 ? 'Very Thin' : t === 2 ? 'Thin' : t === 3 ? 'Medium' : t === 4 ? 'Thick' : 'Massive';
+
+                const coreColors = ['#f59e0b', '#ef4444', '#fef08a', '#ffffff', '#ffffff'];
+                const edgeColors = ['#450a0a', '#7f1d1d', '#991b1b', '#b91c1c', '#dc2626'];
+
+                ['rect', 'disk', 'scaf'].forEach(id => {
+                    const c = document.getElementById('stop-core-'+id);
+                    const e = document.getElementById('stop-edge-'+id);
+                    if(c && e) { c.setAttribute('stop-color', coreColors[s-1]); e.setAttribute('stop-color', edgeColors[t-1]); }
+                });
+
+                const dbCore = document.getElementById('stop-core-dogbone');
+                if(dbCore) {
+                    dbCore.setAttribute('stop-color', s > 2 ? '#ffffff' : '#fef08a');
+                    document.getElementById('stop-mid1-dogbone').setAttribute('stop-color', coreColors[s-1]);
+                    document.getElementById('stop-mid2-dogbone').setAttribute('stop-color', coreColors[s-1]);
+                }
+            }
+
+            geoBtns.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    geoBtns.forEach(b => { b.classList.replace('bg-gray-900', 'bg-white'); b.classList.replace('text-white', 'text-gray-700'); });
+                    e.target.classList.replace('bg-white', 'bg-gray-900'); e.target.classList.replace('text-gray-700', 'text-white');
+                    const geo = e.target.getAttribute('data-geo');
+                    if(geoGroup) geoGroup.innerHTML = geoPaths[geo];
+                    document.getElementById('feaDescription').innerHTML = geoDesc[geo];
+                    updateFeaVisuals();
+                });
+            });
+
+            if(scaleSlider) scaleSlider.addEventListener('input', updateFeaVisuals);
+            if(thickSlider) thickSlider.addEventListener('input', updateFeaVisuals);
+            if(geoGroup) { geoGroup.innerHTML = geoPaths['rect']; document.getElementById('feaDescription').innerHTML = geoDesc['rect']; updateFeaVisuals(); }
+
+
+            /* ========================================================
+               5. ADVANCED THEORY LOGIC (SVG LAYERS)
+            ======================================================== */
+            const mechBtns = document.querySelectorAll('.mech-layer-btn');
+            const svgLayers = document.querySelectorAll('.svg-layer');
+            const mechDescText = document.getElementById('mechDesc');
+            const mechDesc = {
+                'joule': 'Electric current passes preferentially through grain boundaries or the matrix, generating massive volumetric heat. The rapid increase in temperature ($T$) induces pore collapse through highly accelerated classic thermal mechanisms.',
+                'defects': 'The extreme electric field reduces barriers, promoting catastrophic formation of defects, lowering the activation energy for atomic jumping.',
+                'liquid': 'Melting at grain boundaries generates a lubricating biofilm that accelerates granular rearrangement via capillary flow.',
+                'soret': 'A strong thermal gradient ($\\nabla T$) imposes a "thermodynamic force" that compels matter to migrate from the hot zone to the cold zone.'
+            };
+
+            mechBtns.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    mechBtns.forEach(b => { b.classList.replace('bg-gray-900', 'bg-white'); b.classList.replace('text-white', 'text-gray-700'); });
+                    const tBtn = e.currentTarget;
+                    tBtn.classList.replace('bg-white', 'bg-gray-900'); tBtn.classList.replace('text-gray-700', 'text-white');
+                    const layerId = tBtn.getAttribute('data-layer');
+                    svgLayers.forEach(layer => {
+                        if(layer.id === 'layer-' + layerId) { layer.classList.replace('opacity-0', 'opacity-100'); layer.classList.remove('pointer-events-none'); } 
+                        else { layer.classList.replace('opacity-100', 'opacity-0'); layer.classList.add('pointer-events-none'); }
+                    });
+                    if(mechDescText) {
+                        mechDescText.innerHTML = mechDesc[layerId];
+                        if (window.MathJax) { MathJax.typesetPromise([mechDescText]); }
+                    }
+                });
+            });
+
+
+            /* ========================================================
+               6. ACCORDION & FILTERS LOGIC (ADVANCED FAMILIES)
+            ======================================================== */
+            document.querySelectorAll('.accordion-header').forEach(acc => {
+                acc.addEventListener('click', function() {
+                    const content = this.nextElementSibling;
+                    const icon = this.querySelector('.icon-chevron');
+                    content.classList.toggle('hidden');
+                    icon.style.transform = content.classList.contains('hidden') ? 'rotate(0deg)' : 'rotate(180deg)';
+                });
+            });
+
+            const filterBtns = document.querySelectorAll('.filter-btn');
+            const items = document.querySelectorAll('.accordion-item');
+            filterBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    filterBtns.forEach(b => { b.classList.replace('bg-gray-900', 'bg-white'); b.classList.replace('text-white', 'text-gray-700'); });
+                    btn.classList.replace('bg-white', 'bg-gray-900'); btn.classList.replace('text-gray-700', 'text-white');
+                    const filter = btn.getAttribute('data-filter');
+                    items.forEach(item => {
+                        if (filter === 'all' || item.getAttribute('data-category').includes(filter)) item.style.display = 'block';
+                        else item.style.display = 'none';
+                    });
+                });
+            });
+
+
+            /* ========================================================
+               7. NEW MODULE: INTERACTIVE QUIZ WITH USER NAME
+            ======================================================== */
+            const quizData = [
+                { id: 1, sec: 1, sName: "Fundamentals", text: "Who are the authors credited with the discovery of Flash Sintering in 2010?", options: {a: "Biesuz and Sglavo.", b: "Cologna, Rashkova, and Raj.", c: "Muccillo and Muccillo.", d: "Narayan and Jha."}, correct: "b", comment: "The work of Cologna, Rashkova, and Raj is widely recognized as the founding milestone of modern flash sintering in 2010." },
+                { id: 2, sec: 1, sName: "Fundamentals", text: "What is the basic definition of Flash Sintering?", options: {a: "Prolonged external heating in an induction furnace.", b: "Application of an electric field resulting in instantaneous densification.", c: "Purely thermal sintering under ultra-high vacuum.", d: "Complete melting in an electric arc."}, correct: "b", comment: "It involves an applied electric field, leading to sharp internal heating and ultrafast densification." },
+                { id: 3, sec: 1, sName: "Fundamentals", text: "What electrical characteristic is necessary for the material to undergo the flash effect?", options: {a: "Positive temperature coefficient.", b: "High constant resistivity.", c: "Negative temperature coefficient (NTC).", d: "Superconductivity."}, correct: "c", comment: "NTC behavior favors an increase in conduction with temperature, contributing to thermal runaway." },
+                { id: 4, sec: 1, sName: "Fundamentals", text: "The Incubation stage (Stage I) is characterized by:", options: {a: "Sudden voltage drop.", b: "Low current and power, controlled by voltage.", c: "90% densification.", d: "Light emission."}, correct: "b", comment: "Current and power remain relatively low until the flash threshold is approached." },
+                { id: 5, sec: 1, sName: "Fundamentals", text: "The Flash Event occurs in which stage?", options: {a: "Stage I.", b: "Stage II (Transition).", c: "Stage III.", d: "Cooling."}, correct: "b", comment: "The flash event corresponds to the abrupt transition between incubation and the driven regime." },
+                { id: 6, sec: 2, sName: "Mechanisms", text: "Which primary thermal mechanism initiates the flash?", options: {a: "External radiation.", b: "Joule heating.", c: "Convection.", d: "Latent heat."}, correct: "b", comment: "Joule heating is the most accepted dominant mechanism for the onset of flash." },
+                { id: 7, sec: 2, sName: "Mechanisms", text: "The Frenkel Defects hypothesis suggests that the electric field:", options: {a: "Reduces vacancies.", b: "Induces massive formation of defect pairs.", c: "Stabilizes the lattice.", d: "Impedes ionic movement."}, correct: "b", comment: "The electric field would favor defect generation, intensifying mass transport." },
+                { id: 8, sec: 2, sName: "Mechanisms", text: "The Liquid Film model proposes that:", options: {a: "The material melts entirely.", b: "Local melting occurs at particle surfaces.", c: "Water lubricates grains.", d: "The field freezes the liquid phase."}, correct: "b", comment: "Suggests localized melting in critical regions, accelerating densification." },
+                { id: 9, sec: 2, sName: "Mechanisms", text: "The Ludwig-Soret effect requires which thermal gradients in YSZ?", options: {a: "$> 10^2 \\, \\text{K/m}$", b: "$> 10^6 \\, \\text{K/m}$", c: "Independent of gradient.", d: "Negative."}, correct: "b", comment: "Requires extreme microstructural gradients on the order of $10^6 \\, \\text{K/m}$." },
+                { id: 10, sec: 2, sName: "Mechanisms", text: "Electroluminescence is frequently attributed to:", options: {a: "Combustion.", b: "Thermal radiation (black body) from overheating.", c: "Radioactive decay.", d: "External reflection."}, correct: "b", comment: "Emission is interpreted as intense thermal radiation due to sudden heating." },
+                { id: 11, sec: 3, sName: "Process", text: "What is the relationship between electric field and flash onset temperature?", options: {a: "Direct.", b: "Inverse (higher E reduces T).", c: "No relation.", d: "Higher E increases T."}, correct: "b", comment: "Higher fields reduce the temperature required to trigger the flash." },
+                { id: 12, sec: 3, sName: "Process", text: "The critical power density to initiate flash typically varies between:", options: {a: "1-5 mW/mm³", b: "10-50 mW/mm³", c: "500-1000 mW/mm³", d: "Independent of power."}, correct: "b", comment: "Studies indicate a critical range in this order of magnitude." },
+                { id: 13, sec: 3, sName: "Process", text: "Why is current control (CFS) preferable?", options: {a: "Spends more energy.", b: "Avoids power spikes and hotspots.", c: "Increases grain size.", d: "Reduces density."}, correct: "b", comment: "Improves stability and reduces uncontrolled runaway." },
+                { id: 14, sec: 3, sName: "Process", text: "The use of dog-bone geometry aims to:", options: {a: "Aesthetics.", b: "Control Joule heating by concentrating it in the central section.", c: "Break the sample.", d: "Decrease mechanical resistance."}, correct: "b", comment: "Helps focus the current in the zone with the smallest cross-section." },
+                { id: 15, sec: 3, sName: "Process", text: "What is incubation time?", options: {a: "Post-densification time.", b: "Delay between field application and current spike.", c: "Cooling time.", d: "Milling."}, correct: "b", comment: "Period between electrical stimulus and the abrupt start of the flash event." },
+                { id: 16, sec: 4, sName: "Materials", text: "Which ionic ceramic is the model material for flash?", options: {a: "Alumina.", b: "YSZ (Zirconia).", c: "ZnO.", d: "SiC."}, correct: "b", comment: "YSZ is the most classic and studied model system." },
+                { id: 17, sec: 4, sName: "Materials", text: "Pure Alumina ($Al_2O_3$) is difficult to flash sinter because:", options: {a: "It is conductive.", b: "It is highly insulating.", c: "Melts at 500 °C.", d: "Suffers explosion."}, correct: "b", comment: "High resistivity demands more severe conditions for activation." },
+                { id: 18, sec: 4, sName: "Materials", text: "How can ZnO undergo flash at room temperature?", options: {a: "Under vacuum.", b: "Using water vapor assistance.", c: "Magnetic field.", d: "Impossible."}, correct: "b", comment: "Water vapor alters surface conduction, activating the cold process." },
+                { id: 19, sec: 4, sName: "Materials", text: "In KNN ceramics, the advantage of flash is:", options: {a: "Growing the grain.", b: "Suppressing alkali volatilization.", c: "Changing color.", d: "Increasing porosity."}, correct: "b", comment: "Speed reduces losses by volatilization of light elements." },
+                { id: 20, sec: 4, sName: "Materials", text: "What is the role of $MnO_2$ in $SnO_2$ flash?", options: {a: "Insulator.", b: "Sintering aid generating vacancies.", c: "Impedes current.", d: "Evaporates tin."}, correct: "b", comment: "Acts as a dopant improving conduction and neck formation." },
+                { id: 21, sec: 4, sName: "Materials", text: "In the Alumina-Zirconia composite, Zirconia acts as:", options: {a: "Poison.", b: "Conductive phase facilitating flash.", c: "Grain grower.", d: "Reflector."}, correct: "b", comment: "Creates conductive paths aiding flash activation." },
+                { id: 22, sec: 4, sName: "Materials", text: "High Entropy Ceramics (HECs) benefit because flash:", options: {a: "Overcomes sluggish diffusion and retains metastable phases.", b: "Lowers cost.", c: "Requires no voltage.", d: "Melts fast."}, correct: "a", comment: "Forces kinetics to maintain disordered phases." },
+                { id: 23, sec: 4, sName: "Materials", text: "Bioceramics like Hydroxyapatite use silver (Ag) to:", options: {a: "Change biological properties.", b: "Create electrical percolation reducing flash temperature.", c: "Increase hardness.", d: "Avoid contamination."}, correct: "b", comment: "Assists the initial conduction of the compact." },
+                { id: 24, sec: 4, sName: "Materials", text: "Tricalcium phosphate ($\\beta$-TCP) flash avoids:", options: {a: "Pores.", b: "The unwanted phase transition $\\beta \\rightarrow \\alpha$.", c: "Crucibles.", d: "Oxidation."}, correct: "b", comment: "Speed suppresses transformation occurring in long furnaces." },
+                { id: 25, sec: 4, sName: "Materials", text: "Ultra-high temperature materials (UHTCs) are consolidated via:", options: {a: "Flash Spark Plasma Sintering (FSPS).", b: "Milling.", c: "Microwaves.", d: "Oil bath."}, correct: "a", comment: "FSPS combines pressure and flash for extremely difficult UHTCs." },
+                { id: 26, sec: 5, sName: "Microstructure", text: "Blackening in YSZ typically occurs:", options: {a: "At the Anode.", b: "At the Cathode (partial reduction).", c: "In the center.", d: "Uniformly."}, correct: "b", comment: "Associated with YSZ reduction near the negative electrode." },
+                { id: 27, sec: 5, sName: "Microstructure", text: "Using AC current instead of DC tends to:", options: {a: "Cause damage.", b: "Produce more homogeneous microstructures (avoids polarization).", c: "Impede sintering.", d: "Melt electrodes."}, correct: "b", comment: "AC mitigates polarized electrochemical degradation from DC." },
+                { id: 28, sec: 5, sName: "Microstructure", text: "The Peltier effect during flash generates:", options: {a: "UV Light.", b: "Temperature gradient between anode and cathode.", c: "Purity.", d: "Nothing."}, correct: "b", comment: "Heat absorption/release at interfaces causes asymmetry." },
+                { id: 29, sec: 5, sName: "Microstructure", text: "Prior gamma radiation in YSZ causes:", options: {a: "Destruction.", b: "Increase in vacancies and greater shrinkage in flash.", c: "Metallic behavior.", d: "Lack of conductivity."}, correct: "b", comment: "Pre-ionization creates defects facilitating the process." },
+                { id: 30, sec: 5, sName: "Microstructure", text: "The Fail region in the flash map is characterized by:", options: {a: "Full densification.", b: "Formation of hotspots, melting, and cracks.", c: "Light.", d: "Reduced grain."}, correct: "b", comment: "Excessive processing causes severe thermal damage." },
+                { id: 31, sec: 6, sName: "Atmosphere", text: "Reducing atmospheres in YSZ cause:", options: {a: "Increase in onset temperature.", b: "Significant reduction in flash onset temperature.", c: "Lack of Joule.", d: "Carbonization."}, correct: "b", comment: "Favor additional electronic conduction, activating flash earlier." },
+                { id: 32, sec: 6, sName: "Atmosphere", text: "Why apply platinum paste to the sample?", options: {a: "Gluing.", b: "Reduce contact resistance ensuring uniform flow.", c: "Increase furnace.", d: "Support."}, correct: "b", comment: "Mitigates parasitic voltage drops at the interface." },
+                { id: 33, sec: 6, sName: "Atmosphere", text: "Light emission in ZnO was studied via:", options: {a: "Mass spec.", b: "Cathodoluminescence spectroscopy.", c: "Common microscope.", d: "Thermometer."}, correct: "b", comment: "To analyze defect states and recombinations." },
+                { id: 34, sec: 6, sName: "Atmosphere", text: "In the UHS process, heating comes from:", options: {a: "Laser.", b: "Radiation from graphite felts.", c: "Friction.", d: "Nuclear."}, correct: "b", comment: "Joule heating in graphite acts as an ultrafast radiative furnace." },
+                { id: 35, sec: 6, sName: "Atmosphere", text: "Current Ramp control aims to:", options: {a: "Accelerate max.", b: "Extend time for better microstructural control.", c: "Decrease density.", d: "Isolate part."}, correct: "b", comment: "Slows thermal shock and allows a stable steady state." },
+                { id: 36, sec: 7, sName: "Properties", text: "Flash-sintered ceramics generally have grains:", options: {a: "Giant.", b: "Fine due to ultrafast time.", c: "Identical to normal.", d: "Needles."}, correct: "b", comment: "Brevity inhibits the diffusional coarsening process." },
+                { id: 37, sec: 7, sName: "Properties", text: "The dielectric constant of $BaTiO_3$ via flash is affected by:", options: {a: "Color.", b: "Fine grain size and homogeneity.", c: "Electrode.", d: "Humidity."}, correct: "b", comment: "Finer structures alter the behavior of ferroelectric domains." },
+                { id: 38, sec: 7, sName: "Properties", text: "Grain boundary pinning by thermal gradient in YSZ is:", options: {a: "The main cause of densification.", b: "Unlikely as sole cause due to unrealistic required gradients.", c: "Myth.", d: "Metallic."}, correct: "b", comment: "The driving force of this isolated effect is insufficient." },
+                { id: 39, sec: 7, sName: "Properties", text: "Vickers hardness in flash YSZ:", options: {a: "Is lower.", b: "Increases with shrinkage, reaching commercial levels.", c: "Zero.", d: "Depends on platinum."}, correct: "b", comment: "Successful consolidation achieves top mechanical properties." },
+                { id: 40, sec: 7, sName: "Properties", text: "Permeability in zinc ferrites flash is maintained because:", options: {a: "Heated for 10h.", b: "Speed avoids ZnO volatilization.", c: "Uses Silver.", d: "External magnet."}, correct: "b", comment: "Keeps magnetic stoichiometry intact." },
+                { id: 41, sec: 8, sName: "Advanced", text: "The Hyper-Flash phenomenon refers to:", options: {a: "Microwave.", b: "Extreme conditions of field and current (e.g., YSZ).", c: "Flash < 1 ms.", d: "No furnace."}, correct: "b", comment: "Denotes a severe avalanche regime with high risk and high densification." },
+                { id: 42, sec: 8, sName: "Advanced", text: "Flash in $UO_2$ (Nuclear) aims for:", options: {a: "Weapons.", b: "Safer fuels with controlled microstructure.", c: "Cancel radiation.", d: "Mining."}, correct: "b", comment: "Improves fuel economy and properties (ATF)." },
+                { id: 43, sec: 8, sName: "Advanced", text: "Reactive Flash Sintering (RFS) allows:", options: {a: "Using reacted powders.", b: "Synthesize and densify precursors in a single step.", c: "React electrodes.", d: "Destroy phase."}, correct: "b", comment: "Saves the prior calcination step in industry." },
+                { id: 44, sec: 8, sName: "Advanced", text: "What is the main challenge for industrialization?", options: {a: "Electricity.", b: "Scale-up and gradient control in large parts.", c: "Platinum price.", d: "Light bothers."}, correct: "b", comment: "Core-Shell Effect destroys large parts if not mitigated." },
+                { id: 45, sec: 8, sName: "Advanced", text: "The Poole-Frenkel emission model explains:", options: {a: "Melting.", b: "Conductivity increase in high fields prior to flash event.", c: "Color.", d: "Bimodal."}, correct: "b", comment: "Models the thermal and field-assisted extraction of charge carriers." },
+                { id: 46, sec: 8, sName: "Advanced", text: "Thermodiffusion is most severe in grains:", options: {a: "Nanometric.", b: "Micrometric.", c: "Centimetric.", d: "Equal."}, correct: "a", comment: "Gradients $\\nabla T$ are brutally higher at nano curvatures." },
+                { id: 47, sec: 8, sName: "Advanced", text: "Hotspots arise due to:", options: {a: "Lack of current.", b: "Preferential current paths and high local conductivity.", c: "Perfect insulators.", d: "Cooling."}, correct: "b", comment: "Current focuses where resistance is lowest, melting that zone." },
+                { id: 48, sec: 8, sName: "Advanced", text: "Graphite felt in UHS generates:", options: {a: "Vacuum.", b: "Ultrafast radiative heat.", c: "Hardness.", d: "Filter."}, correct: "b", comment: "Graphite reaches 3000°C in seconds via Joule." },
+                { id: 49, sec: 8, sName: "Advanced", text: "The term Flash Joining designates:", options: {a: "Ceramic welding mediated by electric field.", b: "Powder mixing.", c: "Epoxy resin.", d: "Cable."}, correct: "a", comment: "Uses interfacial heating to fuse massive blocks instantly." },
+                { id: 50, sec: 8, sName: "Advanced", text: "Activation energy in YSZ flash:", options: {a: "Doubles.", b: "Changes, but Arrhenius behavior generally persists.", c: "Negative.", d: "Impossible to measure."}, correct: "b", comment: "Thermal base physics remains valid, though with altered apparent parameters." }
+            ];
+
+            const tooltipsMap = {
+                "Joule heating": "Volumetric heating generated by the passage of electric current through a material.",
+                "incubation": "Initial phase where conductivity slowly rises before triggering.",
+                "flash event": "Abrupt transition to a state of high conductivity and densification.",
+                "NTC": "Negative Temperature Coefficient - resistance drops as temperature rises.",
+                "hotspots": "Regions of extreme overheating caused by current constriction.",
+                "Poole-Frenkel": "Thermionic emission of charge carriers assisted by an electric field.",
+                "thermodiffusion": "Mass migration induced by extreme temperature gradients (Ludwig-Soret Effect).",
+                "liquid film": "Transient liquid/softened phase at grain boundaries that lubricates rearrangement.",
+                "current-controlled flash sintering": "CFS - Control method limiting current after ignition.",
+                "UHS": "Ultrafast High-temperature Sintering - radiation via carbon resistors.",
+                "flash joining": "Ultrafast welding of interfaces using current passage.",
+                "reactive flash sintering": "Synthesis from precursors + densification in a single step."
+            };
+
+            function parseTooltips(text) {
+                let parsed = text;
+                for (const [term, exp] of Object.entries(tooltipsMap)) {
+                    parsed = parsed.replace(new RegExp(`(?<!\\w)(${term})(?!\\w)`, "gi"), `<span class="quiz-term" data-tooltip="${exp}">$1</span>`);
+                }
+                return parsed;
+            }
+
+            let currentMode = 'study', filteredQuestions = [], currentQIndex = 0, userAnswers = {};
+            let currentUserName = ""; // Saves user name
+            
+            const btnStartFull = document.getElementById('btnStartFull');
+            const btnStartSection = document.getElementById('btnStartSection');
+            const quizConfig = document.getElementById('quizConfig');
+            const quizSectionSelect = document.getElementById('quizSectionSelect');
+            const quizSectionsContainer = document.getElementById('quizSectionsContainer');
+            
+            // New Popup Elements
+            const namePopup = document.getElementById('namePopup');
+            const userNameInput = document.getElementById('userNameInput');
+            const btnStartQuizWithName = document.getElementById('btnStartQuizWithName');
+            const btnCancelNamePopup = document.getElementById('btnCancelNamePopup');
+
+            [...new Set(quizData.map(q => q.sec))].forEach(secNum => {
+                const sName = quizData.find(q => q.sec === secNum).sName;
+                if(quizSectionsContainer) quizSectionsContainer.innerHTML += `<label class="flex items-center space-x-2 p-2 rounded hover:bg-gray-50 cursor-pointer border"><input type="checkbox" value="${secNum}" class="section-checkbox w-4 h-4 text-flash" checked><span class="text-xs font-semibold">Sec ${secNum}: ${sName}</span></label>`;
+            });
+
+            if(btnStartFull) btnStartFull.addEventListener('click', () => { document.querySelector('input[value="exam"]').checked = true; quizSectionSelect.classList.add('opacity-50', 'pointer-events-none'); document.getElementById('quizHeader').classList.add('hidden'); quizConfig.classList.remove('hidden'); });
+            if(btnStartSection) btnStartSection.addEventListener('click', () => { document.querySelector('input[value="study"]').checked = true; quizSectionSelect.classList.remove('opacity-50', 'pointer-events-none'); document.getElementById('quizHeader').classList.add('hidden'); quizConfig.classList.remove('hidden'); });
+            
+            const btnToggleAll = document.getElementById('btnToggleAllSections');
+            if(btnToggleAll) btnToggleAll.addEventListener('click', () => {
+                const boxes = document.querySelectorAll('.section-checkbox');
+                const allChecked = Array.from(boxes).every(b => b.checked);
+                boxes.forEach(b => b.checked = !allChecked);
+                btnToggleAll.textContent = allChecked ? "Select All" : "Deselect All";
+            });
+
+            document.getElementById('btnCancelConfig')?.addEventListener('click', () => { quizConfig.classList.add('hidden'); document.getElementById('quizHeader').classList.remove('hidden'); });
+
+            // Opens name popup
+            document.getElementById('btnConfirmStart')?.addEventListener('click', () => {
+                currentMode = document.querySelector('input[name="quizMode"]:checked').value;
+                const selectedSecs = Array.from(document.querySelectorAll('.section-checkbox:checked')).map(b => parseInt(b.value));
+                if(selectedSecs.length === 0) return alert("Select sections.");
+                
+                namePopup.classList.remove('hidden');
+                userNameInput.focus();
+            });
+
+            // Name Popup Logic
+            btnCancelNamePopup?.addEventListener('click', () => {
+                namePopup.classList.add('hidden');
+            });
+
+            userNameInput?.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') btnStartQuizWithName.click();
+            });
+
+            btnStartQuizWithName?.addEventListener('click', () => {
+                currentUserName = userNameInput.value.trim() || "Anonymous Candidate";
+                namePopup.classList.add('hidden');
+                
+                const selectedSecs = Array.from(document.querySelectorAll('.section-checkbox:checked')).map(b => parseInt(b.value));
+                filteredQuestions = quizData.filter(q => selectedSecs.includes(q.sec));
+                currentQIndex = 0; userAnswers = {};
+                
+                quizConfig.classList.add('hidden'); 
+                document.getElementById('quizActive').classList.remove('hidden');
+                renderQuestion();
+            });
+
+            function renderQuestion() {
+                const q = filteredQuestions[currentQIndex];
+                document.getElementById('activeModeLabel').textContent = currentMode === 'study' ? 'Study Mode' : 'Exam Mode';
+                document.getElementById('activeSectionLabel').textContent = `Section ${q.sec}: ${q.sName}`;
+                document.getElementById('activeQuestionNum').textContent = currentQIndex + 1;
+                document.getElementById('activeTotalQuestions').textContent = filteredQuestions.length;
+                document.getElementById('activeProgressBar').style.width = `${((currentQIndex + 1) / filteredQuestions.length) * 100}%`;
+
+                document.getElementById('questionText').innerHTML = parseTooltips(q.text);
+                const opts = document.getElementById('optionsContainer'); opts.innerHTML = '';
+                document.getElementById('feedbackBox').classList.add('hidden');
+
+                const currentAnswer = userAnswers[q.id];
+
+                for (const [key, value] of Object.entries(q.options)) {
+                    const isSelected = currentAnswer === key;
+                    let borderClass = isSelected ? 'border-flash bg-flash-glow' : 'border-gray-200 hover:border-gray-300';
+                    let iconClass = isSelected ? 'text-flash fa-circle-check' : 'text-gray-300 fa-circle';
+
+                    if (currentMode === 'study' && currentAnswer) {
+                        if (key === q.correct) { borderClass = 'border-green-500 bg-green-50'; iconClass = 'text-green-500 fa-check-circle'; }
+                        else if (isSelected) { borderClass = 'border-red-500 bg-red-50'; iconClass = 'text-red-500 fa-xmark-circle'; }
+                        else borderClass = 'border-gray-100 opacity-50';
+                    }
+
+                    const optEl = document.createElement('div');
+                    optEl.className = `p-4 rounded-xl border-2 cursor-pointer transition flex items-start ${borderClass}`;
+                    optEl.innerHTML = `<i class="fa-solid ${iconClass} mt-1 mr-3 text-lg"></i><span class="text-sm font-medium ${isSelected?'text-gray-900':'text-gray-700'}">${key.toUpperCase()}) ${parseTooltips(value)}</span>`;
+                    optEl.addEventListener('click', () => {
+                        if (currentMode === 'study' && userAnswers[q.id]) return;
+                        userAnswers[q.id] = key; renderQuestion();
+                    });
+                    opts.appendChild(optEl);
+                }
+
+                if (currentMode === 'study' && currentAnswer) {
+                    const fb = document.getElementById('feedbackBox'), ft = document.getElementById('feedbackTitle');
+                    fb.classList.remove('hidden');
+                    if (currentAnswer === q.correct) { fb.className = 'mt-8 p-5 rounded-xl border border-green-200 bg-green-50 text-sm'; ft.className = 'font-bold mb-2 uppercase text-xs text-green-700'; ft.innerHTML = '<i class="fa-solid fa-check"></i> Correct'; }
+                    else { fb.className = 'mt-8 p-5 rounded-xl border border-red-200 bg-red-50 text-sm'; ft.className = 'font-bold mb-2 uppercase text-xs text-red-700'; ft.innerHTML = `<i class="fa-solid fa-xmark"></i> Incorrect (${q.correct.toUpperCase()})`; }
+                    document.getElementById('feedbackText').innerHTML = parseTooltips(q.comment);
+                }
+
+                document.getElementById('btnPrevQuestion').disabled = currentQIndex === 0;
+                document.getElementById('btnNextQuestion').classList.toggle('hidden', currentQIndex === filteredQuestions.length - 1);
+                document.getElementById('btnFinishQuiz').classList.toggle('hidden', currentQIndex !== filteredQuestions.length - 1);
+
+                if (window.MathJax) { MathJax.typesetPromise([document.getElementById('quizActive')]); }
+            }
+
+            document.getElementById('btnPrevQuestion')?.addEventListener('click', () => { if (currentQIndex > 0) { currentQIndex--; renderQuestion(); } });
+            document.getElementById('btnNextQuestion')?.addEventListener('click', () => { if (currentQIndex < filteredQuestions.length - 1) { currentQIndex++; renderQuestion(); } });
+            document.getElementById('btnFinishQuiz')?.addEventListener('click', calculateResults);
+
+            function calculateResults() {
+                document.getElementById('quizActive').classList.add('hidden');
+                document.getElementById('quizResults').classList.remove('hidden');
+                
+                // Displays user name in results
+                const resNameDisplay = document.getElementById('resUserNameDisplay');
+                if(resNameDisplay) resNameDisplay.textContent = `Evaluator: ${currentUserName}`;
+
+                let correctCount = 0; let secStats = {};
+                filteredQuestions.forEach(q => {
+                    if (!secStats[q.sName]) secStats[q.sName] = { total: 0, correct: 0 };
+                    secStats[q.sName].total++;
+                    if (userAnswers[q.id] === q.correct) { correctCount++; secStats[q.sName].correct++; }
+                });
+                const pct = Math.round((correctCount / filteredQuestions.length) * 100);
+                document.getElementById('resScore').textContent = `${correctCount}/${filteredQuestions.length}`;
+                document.getElementById('resPercent').textContent = `${pct}%`;
+                document.getElementById('resWrongCount').textContent = `${filteredQuestions.length - correctCount} Errors`;
+                const tier = document.getElementById('resFeedbackTier');
+                if (pct >= 90) { tier.textContent = "Excellent Mastery"; tier.className = "text-sm font-bold text-green-400"; }
+                else if (pct >= 70) { tier.textContent = "Good Technical Mastery"; tier.className = "text-sm font-bold text-blue-400"; }
+                else { tier.textContent = "Review Theories"; tier.className = "text-sm font-bold text-red-400"; }
+
+                const ctxRadar = document.getElementById('quizRadarChart').getContext('2d');
+                if(window.quizChart) window.quizChart.destroy();
+                window.quizChart = new Chart(ctxRadar, { type: 'bar', data: { labels: Object.keys(secStats).map(l => l.split(' ')[0]), datasets: [{ label: '% Accuracy', data: Object.keys(secStats).map(l => Math.round((secStats[l].correct/secStats[l].total)*100)), backgroundColor: '#4fd1c5' }] }, options: { responsive: true, maintainAspectRatio: false, scales: { y: { max: 100 } }, plugins: { legend: { display: false } } } });
+
+                const rv = document.getElementById('quizReviewList'); rv.innerHTML = '<h3 class="text-2xl font-bold text-gray-900 border-b pb-3 mb-6">Answer Key</h3>';
+                filteredQuestions.forEach((q, i) => {
+                    const uAns = userAnswers[q.id], isCor = uAns === q.correct;
+                    const box = document.createElement('div'); box.className = `p-6 rounded-2xl border ${isCor ? 'border-green-200 bg-green-50/30' : 'border-red-200 bg-red-50/30'} ${!isCor ? 'wrong-question' : ''}`;
+                    let h = `<p class="font-bold text-gray-900 mb-3">${i+1}. ${parseTooltips(q.text)}</p>`;
+                    for (const [k, v] of Object.entries(q.options)) {
+                        let st = k===q.correct ? "font-bold text-green-700 bg-green-100" : (k===uAns ? "line-through text-red-500" : "text-gray-600");
+                        h += `<div class="text-sm mb-1 ml-4 ${st} p-1 rounded">${k.toUpperCase()}) ${v}</div>`;
+                    }
+                    h += `<div class="mt-4 pt-3 border-t text-sm bg-white p-3 rounded"><strong class="text-flash block mb-1">Note:</strong>${parseTooltips(q.comment)}</div>`;
+                    box.innerHTML = h; rv.appendChild(box);
+                });
+                if (window.MathJax) { MathJax.typesetPromise([rv]); }
+            }
+
+            document.getElementById('btnViewFullKey')?.addEventListener('click', () => { document.getElementById('quizReviewList').classList.remove('hidden'); document.getElementById('quizReviewList').scrollIntoView({behavior:'smooth'}); });
+            document.getElementById('btnReviewErrors')?.addEventListener('click', () => { 
+                document.getElementById('quizReviewList').classList.remove('hidden');
+                document.querySelectorAll('#quizReviewList > div').forEach(div => { if(!div.classList.contains('wrong-question') && div.tagName!=='H3') div.style.display='none'; });
+                document.getElementById('quizReviewList').scrollIntoView({behavior:'smooth'});
+            });
+            document.getElementById('btnExportPrint')?.addEventListener('click', () => { document.getElementById('quizReviewList').classList.remove('hidden'); window.print(); });
+            document.getElementById('btnRestartQuiz')?.addEventListener('click', () => { 
+                document.getElementById('quizResults').classList.add('hidden'); 
+                document.getElementById('quizHeader').classList.remove('hidden'); 
+                document.getElementById('quizReviewList').classList.add('hidden'); 
+                // Clear the name so the next person can enter it
+                document.getElementById('userNameInput').value = '';
+                currentUserName = '';
+                window.scrollTo(0, document.getElementById('simulado-interativo').offsetTop); 
+            });
+        });
+    </script>
+</body>
+</html>
